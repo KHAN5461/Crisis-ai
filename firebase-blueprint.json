@@ -1,0 +1,101 @@
+{
+  "entities": {
+    "Request": {
+      "title": "Incident Request",
+      "description": "A request for assistance during a crisis.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Reporter's name" },
+        "type": { "type": "string", "description": "Type of incident" },
+        "description": { "type": "string", "description": "Detailed situation report" },
+        "location": { "type": "string", "description": "Location or coordinates" },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"], "description": "AI-assigned priority level" },
+        "status": { "type": "string", "enum": ["Pending", "Assigned", "Completed"], "description": "Current status of the request" },
+        "assignedTo": { "type": "string", "description": "Name of the assigned responder" },
+        "timestamp": { "type": "number", "description": "Time of submission" },
+        "authorId": { "type": "string", "description": "UID of the reporter" },
+        "lat": { "type": "number", "description": "Latitude for map view" },
+        "lng": { "type": "number", "description": "Longitude for map view" }
+      },
+      "required": ["name", "type", "description", "location", "priority", "status", "timestamp", "authorId"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "A system alert or update for a specific user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Target user UID" },
+        "title": { "type": "string", "description": "Notification title" },
+        "message": { "type": "string", "description": "Notification message" },
+        "type": { "type": "string", "enum": ["INFO", "ALERT", "SUCCESS", "INCIDENT"], "description": "Type of notification" },
+        "isRead": { "type": "boolean", "description": "Whether the notification has been read" },
+        "timestamp": { "type": "number", "description": "Time of notification" },
+        "link": { "type": "string", "description": "Optional link for navigation" }
+      },
+      "required": ["userId", "title", "message", "type", "isRead", "timestamp"]
+    },
+    "Volunteer": {
+      "title": "Responder",
+      "description": "A volunteer or responder on the mesh network.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Responder's name" },
+        "role": { "type": "string", "description": "Responder's role" },
+        "isAvailable": { "type": "boolean", "description": "Availability status" },
+        "location": { "type": "string", "description": "Current location" }
+      },
+      "required": ["name", "role", "isAvailable", "location"]
+    },
+    "User": {
+      "title": "User Profile",
+      "description": "User profile with roles and responder information.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "User's email" },
+        "displayName": { "type": "string", "description": "User's display name" },
+        "photoURL": { "type": "string", "description": "User's photo URL" },
+        "roles": { "type": "array", "items": { "type": "string", "enum": ["admin", "user", "responder"] }, "description": "User's roles" },
+        "lat": { "type": "number", "description": "User's current latitude" },
+        "lng": { "type": "number", "description": "User's current longitude" },
+        "bio": { "type": "string", "description": "User's biography" },
+        "stats": {
+          "type": "object",
+          "properties": {
+            "incidentsResolved": { "type": "number" },
+            "hoursVolunteered": { "type": "number" },
+            "rating": { "type": "number" }
+          }
+        },
+        "responderStatus": { "type": "string", "enum": ["none", "pending", "approved", "rejected"], "description": "Responder application status" },
+        "responderDetails": {
+          "type": "object",
+          "properties": {
+            "skills": { "type": "array", "items": { "type": "string" } },
+            "experience": { "type": "string" },
+            "availability": { "type": "string" },
+            "location": { "type": "string" }
+          }
+        }
+      },
+      "required": ["email", "roles"]
+    }
+  },
+  "firestore": {
+    "/requests/{requestId}": {
+      "schema": "Request",
+      "description": "Collection of incident requests."
+    },
+    "/volunteers/{volunteerId}": {
+      "schema": "Volunteer",
+      "description": "Collection of responders."
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Collection of user profiles."
+    },
+    "/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "Collection of user notifications."
+    }
+  }
+}

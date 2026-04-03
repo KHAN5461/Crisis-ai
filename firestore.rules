@@ -1,0 +1,149 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required)
+    //   - displayName: string (optional)
+    //   - photoURL: string (optional, base64)
+    //   - role: string ('admin', 'responder', 'user')
+    //   - bio: string (optional)
+    //   - responderStatus: string ('pending', 'approved', 'rejected')
+    //   - responderDetails: map (optional)
+    //   - stats: map (optional)
+    //   - notificationSettings: map (optional)
+    //
+    // Collection: requests
+    // Fields:
+    //   - id: string (required)
+    //   - type: string (required)
+    //   - description: string (required)
+    //   - location: string (required)
+    //   - priority: string ('HIGH', 'MEDIUM', 'LOW')
+    //   - status: string ('Pending', 'Assigned', 'Completed')
+    //   - authorId: string (required)
+    //   - assignedTo: string (optional)
+    //   - assignedToId: string (optional)
+    //   - timestamp: number (required)
+    //
+    // Collection: volunteers
+    // Fields:
+    //   - uid: string (required)
+    //   - name: string (required)
+    //   - role: string (required)
+    //   - isAvailable: bool (required)
+    //   - location: string (required)
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        ('email' in request.auth.token && request.auth.token.email == "khanhassan5451@gmail.com" && request.auth.token.email_verified == true) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 'admin' in getUserData().roles)
+      );
+    }
+
+    function isResponder() {
+      return isAuthenticated() && (
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 'responder' in getUserData().roles
+      );
+    }
+
+    // Validation Helpers
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'roles']) &&
+             data.uid is string &&
+             data.email is string &&
+             data.roles is list &&
+             (!('lat' in data) || data.lat == null || data.lat is number) &&
+             (!('lng' in data) || data.lng == null || data.lng is number) &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() < 100)) &&
+             (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() < 1500000)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() < 500)) &&
+             (!('responderStatus' in data) || data.responderStatus in ['pending', 'approved', 'rejected']) &&
+             (!('notificationSettings' in data) || (data.notificationSettings is map));
+    }
+
+    function isValidRequest(data) {
+      return data.keys().hasAll(['type', 'description', 'location', 'priority', 'status', 'authorId', 'timestamp']) &&
+             data.type is string &&
+             data.description is string && data.description.size() < 2000 &&
+             data.location is string && data.location.size() < 500 &&
+             data.priority in ['HIGH', 'MEDIUM', 'LOW'] &&
+             data.status in ['Pending', 'Assigned', 'Completed'] &&
+             data.authorId is string &&
+             data.timestamp is number;
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isAuthenticated() && (
+        isAdmin() || 
+        (isOwner(userId) && 
+         isValidUser(request.resource.data) &&
+         request.resource.data.roles == resource.data.roles &&
+         request.resource.data.email == resource.data.email
+        )
+      );
+    }
+
+    // Requests collection
+    match /requests/{requestId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && 
+                    isValidRequest(request.resource.data) && 
+                    request.resource.data.authorId == request.auth.uid;
+      allow update: if isAuthenticated() && (
+        isAdmin() || 
+        (request.auth.uid == resource.data.authorId && 
+         request.resource.data.authorId == resource.data.authorId &&
+         request.resource.data.timestamp == resource.data.timestamp) ||
+        (request.auth.uid == resource.data.assignedToId && 
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])) ||
+        (isResponder() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Volunteers collection
+    match /volunteers/{volunteerId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin();
+      allow update: if isAuthenticated() && (
+        isAdmin() || 
+        (isResponder() && 
+         (resource.data.uid == request.auth.uid) &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isAvailable'])
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Notifications collection
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && request.auth.uid == resource.data.userId;
+      allow create: if isAuthenticated(); // System or other users can create notifications
+      allow update: if isAuthenticated() && request.auth.uid == resource.data.userId;
+      allow delete: if isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+  }
+}

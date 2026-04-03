@@ -1,0 +1,5 @@
+{
+  "name": "CrisisMesh AI",
+  "description": "AI-powered disaster response management for offline mesh networks.",
+  "requestFramePermissions": ["geolocation"]
+}
