@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { IncidentRequest, UserProfile, Volunteer } from '../types';
 import { Icon, Card, Chip, Button, Menu, TextField, Select, Dialog } from './ui/M3Components';
+import { IncidentActionDrawer } from './IncidentActionDrawer';
+import { IncidentContextMenu } from './IncidentContextMenu';
 
 interface DashboardProps {
   requests: IncidentRequest[];
@@ -28,6 +30,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [editingIncident, setEditingIncident] = useState<IncidentRequest | null>(null);
   const [editForm, setEditForm] = useState({ type: '', description: '', location: '' });
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerIncident, setDrawerIncident] = useState<IncidentRequest | null>(null);
+  const [contextMenu, setContextMenu] = useState<{ incident: IncidentRequest; x: number; y: number } | null>(null);
 
   const isAdmin = userProfile?.roles?.includes('admin');
   const isResponder = userProfile?.roles?.includes('responder');
@@ -80,6 +85,34 @@ export const Dashboard: React.FC<DashboardProps> = ({
       await onUpdateIncident(editingIncident.id, editForm);
       setEditingIncident(null);
     }
+  };
+
+  const openDrawer = (incident: IncidentRequest) => {
+    setDrawerIncident(incident);
+    setDrawerOpen(true);
+  };
+
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    setDrawerIncident(null);
+  };
+
+  const handleCardRightClick = (e: React.MouseEvent, incident: IncidentRequest) => {
+    e.preventDefault();
+    setContextMenu({
+      incident,
+      x: e.clientX,
+      y: e.clientY
+    });
+  };
+
+  const closeContextMenu = () => {
+    setContextMenu(null);
+  };
+
+  const handleViewDetails = (incident: IncidentRequest) => {
+    // Can implement full incident detail view here
+    console.log('View details for:', incident.id);
   };
 
   return (
@@ -274,20 +307,22 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       </span>
                       <Chip label={req.priority} color={getPriorityColor(req.priority)} />
                     </div>
-                    <Menu
-                      trigger={
-                        <button className="p-1 rounded-lg hover:bg-[var(--color-surface-variant)] text-[var(--color-on-surface-variant)]">
-                          <Icon name="more_vert" size={20} />
-                        </button>
-                      }
-                      items={[
-                        ...(canManage ? [
-                          { icon: 'edit', label: 'Edit', onClick: () => handleEditClick(req) },
-                          { icon: 'check_circle', label: 'Mark Complete', onClick: () => onComplete(req.id) },
-                        ] : []),
-                        { icon: 'visibility', label: 'View Details', onClick: () => {} },
-                      ]}
-                    />
+                    {/* 3-dot menu button - triggers drawer on mobile, context menu on desktop */}
+                    <button
+                      onClick={() => openDrawer(req)}
+                      onContextMenu={(e) => handleCardRightClick(e, req)}
+                      className="p-1 rounded-lg hover:bg-[var(--color-surface-variant)] text-[var(--color-on-surface-variant)] transition-colors hidden sm:block"
+                      title="Right-click for options or tap for mobile menu"
+                    >
+                      <Icon name="more_vert" size={20} />
+                    </button>
+                    {/* Mobile 3-dot button */}
+                    <button
+                      onClick={() => openDrawer(req)}
+                      className="p-1 rounded-lg hover:bg-[var(--color-surface-variant)] text-[var(--color-on-surface-variant)] transition-colors sm:hidden"
+                    >
+                      <Icon name="more_vert" size={20} />
+                    </button>
                   </div>
 
                   {/* Content */}
@@ -394,6 +429,37 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
       </Dialog>
+
+      {/* Action Drawer (Mobile) */}
+      {drawerIncident && (
+        <IncidentActionDrawer
+          incident={drawerIncident}
+          open={drawerOpen}
+          onClose={closeDrawer}
+          userProfile={userProfile}
+          volunteers={volunteers}
+          onComplete={onComplete}
+          onUpdateIncident={onUpdateIncident}
+          onEditClick={handleEditClick}
+          onViewDetails={handleViewDetails}
+        />
+      )}
+
+      {/* Context Menu (Desktop) */}
+      {contextMenu && (
+        <IncidentContextMenu
+          incident={contextMenu.incident}
+          open={!!contextMenu}
+          position={{ x: contextMenu.x, y: contextMenu.y }}
+          onClose={closeContextMenu}
+          userProfile={userProfile}
+          volunteers={volunteers}
+          onComplete={onComplete}
+          onUpdateIncident={onUpdateIncident}
+          onEditClick={handleEditClick}
+          onViewDetails={handleViewDetails}
+        />
+      )}
     </motion.div>
   );
 };
