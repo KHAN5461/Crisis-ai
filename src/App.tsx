@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { onAuthStateChanged, User, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { onAuthStateChanged, User, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from 'firebase/auth';
 import { 
   collection, 
   onSnapshot, 
@@ -12,21 +12,6 @@ import {
   getDoc,
   where
 } from 'firebase/firestore';
-import { 
-  Loader2, 
-  LayoutDashboard, 
-  AlertTriangle, 
-  Users, 
-  LogIn, 
-  Signal, 
-  HelpCircle, 
-  Info, 
-  ShieldAlert, 
-  Radio, 
-  CheckCircle2,
-  User as UserIcon,
-  Map as MapIcon
-} from 'lucide-react';
 import { Toaster } from 'sonner';
 
 import { auth, db } from './firebase';
@@ -42,6 +27,8 @@ import { UserManagement } from './components/UserManagement';
 import { Profile } from './components/Profile';
 import { MapView } from './components/MapView';
 import { FeedbackWidget } from './components/FeedbackWidget';
+import { SOSDialog } from './components/SOSDialog';
+import { Icon, NavigationBar, Button, Card } from './components/ui/M3Components';
 
 // --- HELPER FUNCTIONS ---
 const calculatePriority = (text: string): 'HIGH' | 'MEDIUM' | 'LOW' => {
@@ -68,24 +55,64 @@ export default function App() {
   const [isAuthReady, setIsAuthReady] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showSOSDialog, setShowSOSDialog] = useState(false);
   
   const [requests, setRequests] = useState<IncidentRequest[]>([]);
   const [volunteers, setVolunteers] = useState<Volunteer[]>([]);
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
+  const [authError, setAuthError] = useState<string | null>(null);
 
-  // Auth Initialization
+  // Handle redirect result on page load (for redirect-based sign-in)
+  useEffect(() => {
+    const handleRedirectResult = async () => {
+      // Check if we're returning from a redirect
+      const urlParams = new URLSearchParams(window.location.search);
+      const hasAuthParams = urlParams.has('apiKey') || urlParams.has('oobCode') || window.location.hash.includes('access_token');
+      
+      if (hasAuthParams) {
+        setIsLoggingIn(true);
+      }
+      
+      try {
+        const result = await getRedirectResult(auth);
+        if (result?.user) {
+          setAuthError(null);
+          // Clean up URL params after successful redirect
+          if (hasAuthParams) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
+        }
+      } catch (error: any) {
+        console.error("Redirect result error:", error);
+        if (error.code === 'auth/unauthorized-domain') {
+          const currentDomain = window.location.hostname;
+          setAuthError(
+            `Domain "${currentDomain}" is not authorized for authentication. Please add it to Firebase Console > Authentication > Settings > Authorized domains.`
+          );
+        } else if (error.code === 'auth/popup-closed-by-user') {
+          setAuthError('Sign-in was cancelled. Please try again.');
+        } else if (error.code) {
+          setAuthError(`Authentication failed: ${error.message}`);
+        }
+      } finally {
+        setIsLoggingIn(false);
+      }
+    };
+    handleRedirectResult();
+  }, []);
+
+  // Auth Initialization - listens for authentication state changes
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setIsLoggingIn(false);
       if (currentUser) {
         setUser(currentUser);
         
-        // Check onboarding
         const hasSeenOnboarding = localStorage.getItem(`onboarding_${currentUser.uid}`);
         if (!hasSeenOnboarding) {
           setShowOnboarding(true);
         }
 
-        // Fetch or create user profile
         const userRef = doc(db, 'users', currentUser.uid);
         try {
           const userDoc = await getDoc(userRef);
@@ -123,12 +150,42 @@ export default function App() {
 
   const handleLogin = async () => {
     setIsLoggingIn(true);
+    setAuthError(null);
     try {
       const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
-    } catch (error) {
-      console.error("Login error:", error);
-    } finally {
+      // Add scopes for better profile access
+      provider.addScope('email');
+      provider.addScope('profile');
+      
+      // Try popup first, fall back to redirect if it fails
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (popupError: any) {
+        // Handle specific error codes
+        if (popupError.code === 'auth/unauthorized-domain') {
+          const currentDomain = window.location.hostname;
+          setAuthError(
+            `Domain "${currentDomain}" is not authorized for Google Sign-In. Please add it to Firebase Console > Authentication > Settings > Authorized domains.`
+          );
+          setIsLoggingIn(false);
+          return;
+        }
+        
+        // If popup is blocked or closed, try redirect
+        if (
+          popupError.code === 'auth/popup-blocked' ||
+          popupError.code === 'auth/popup-closed-by-user' ||
+          popupError.code === 'auth/operation-not-supported-in-this-environment'
+        ) {
+          console.log("[v0] Falling back to redirect sign-in...");
+          await signInWithRedirect(auth, provider);
+        } else {
+          throw popupError;
+        }
+      }
+    } catch (error: any) {
+      console.error("[v0] Login error:", error);
+      setAuthError(error.message || 'Failed to sign in. Please try again.');
       setIsLoggingIn(false);
     }
   };
@@ -157,7 +214,6 @@ export default function App() {
   useEffect(() => {
     if (!isAuthReady || !user) return;
 
-    // Test Connection
     const testConnection = async () => {
       try {
         const { getDocFromServer } = await import('firebase/firestore');
@@ -170,7 +226,6 @@ export default function App() {
     };
     testConnection();
 
-    // Seeding (for demo purposes)
     const seedResponders = async () => {
       if (!isAdmin) return;
       const volRef = collection(db, 'volunteers');
@@ -195,7 +250,6 @@ export default function App() {
       setVolunteers(data);
     }, (error) => handleFirestoreError(error, OperationType.LIST, 'volunteers'));
 
-    // Admin-only: Fetch all users
     let unsubUsers = () => {};
     if (isAdmin) {
       unsubUsers = onSnapshot(collection(db, 'users'), (snap) => {
@@ -234,7 +288,7 @@ export default function App() {
     return () => unsubscribe();
   }, [user]);
 
-  // AI Assignment Logic (Simplified Simulation)
+  // AI Assignment Logic
   useEffect(() => {
     if (!user || !isAdmin || requests.length === 0 || volunteers.length === 0) return;
     
@@ -243,7 +297,6 @@ export default function App() {
     
     if (pending.length === 0 || available.length === 0) return;
 
-    // Triage by priority
     const priorityWeights = { 'HIGH': 3, 'MEDIUM': 2, 'LOW': 1 };
     pending.sort((a, b) => priorityWeights[b.priority] - priorityWeights[a.priority]);
 
@@ -265,7 +318,6 @@ export default function App() {
       }
     };
 
-    // Small delay to simulate "processing"
     const timer = setTimeout(assignTask, 2000);
     return () => clearTimeout(timer);
   }, [requests, volunteers, user]);
@@ -292,10 +344,9 @@ export default function App() {
 
     await simulateMeshDelay();
 
-    const priority = calculatePriority(formData.description);
+    const priority = formData.severity || calculatePriority(formData.description);
     const ticketId = generateTicketId();
     
-    // Add random coordinates for map view if not provided
     const lat = formData.lat || (34.0522 + (Math.random() - 0.5) * 0.1);
     const lng = formData.lng || (-118.2437 + (Math.random() - 0.5) * 0.1);
 
@@ -312,7 +363,6 @@ export default function App() {
       };
       await setDoc(doc(db, 'requests', ticketId), newRequest);
       
-      // Notify admins of new incident
       const admins = allUsers.filter(u => u.roles?.includes('admin'));
       await Promise.all(admins.map(admin => 
         addDoc(collection(db, 'notifications'), {
@@ -335,13 +385,11 @@ export default function App() {
     try {
       await updateDoc(doc(db, 'requests', id), updates);
       
-      // If manually assigning, update volunteer availability and notify
       if (updates.assignedToId) {
         const vol = volunteers.find(v => v.uid === updates.assignedToId);
         if (vol) {
           await updateDoc(doc(db, 'volunteers', vol.id), { isAvailable: false });
           
-          // Notify the responder
           await addDoc(collection(db, 'notifications'), {
             userId: vol.uid,
             title: 'New Assignment',
@@ -353,7 +401,6 @@ export default function App() {
         }
       }
 
-      // If completing, notify the author
       if (updates.status === 'Completed') {
         const req = requests.find(r => r.id === id);
         if (req && req.authorId) {
@@ -393,7 +440,6 @@ export default function App() {
       }
       await updateDoc(doc(db, 'volunteers', volId), updates);
 
-      // Create notification for the volunteer
       const vol = volunteers.find(v => v.id === volId);
       if (vol && vol.uid) {
         await addDoc(collection(db, 'notifications'), {
@@ -415,7 +461,6 @@ export default function App() {
       const req = requests.find(r => r.id === id);
       await updateDoc(doc(db, 'requests', id), { status: 'Completed' });
       
-      // If it was assigned, make the volunteer available again
       if (req?.assignedTo) {
         const vol = volunteers.find(v => v.name === req.assignedTo);
         if (vol) {
@@ -438,12 +483,7 @@ export default function App() {
       if (!newRoles.includes(newRole)) {
         newRoles.push(newRole);
       } else {
-        // If it's already there, maybe they want to toggle it? 
-        // For now let's just ensure it's there. 
-        // Actually the UI probably expects a single role selection in some places.
-        // But the user said "roles can overlap".
-        newRoles = [newRole]; // Reset to single role for now if that's what the UI does, 
-        // but the type supports multiple.
+        newRoles = [newRole];
       }
       
       await updateDoc(doc(db, 'users', uid), { roles: newRoles });
@@ -468,7 +508,6 @@ export default function App() {
           responderStatus: 'approved'
         });
         
-        // Add to volunteers collection
         if (userToApprove) {
           await addDoc(collection(db, 'volunteers'), {
             uid: uid,
@@ -488,49 +527,75 @@ export default function App() {
     }
   }, [allUsers]);
 
+  // Loading State
   if (!isAuthReady) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--color-background)]">
         <div className="flex flex-col items-center gap-6">
-          <Loader2 className="text-blue-600 animate-spin" size={40} />
+          <div className="w-12 h-12 rounded-full border-4 border-[var(--color-primary-container)] border-t-[var(--color-primary)] animate-spin" />
           <div className="text-center">
-            <h1 className="text-xl font-bold text-slate-900 mb-1">Authenticating Node...</h1>
-            <p className="text-slate-500 text-sm">Connecting to local CrisisMesh protocol</p>
+            <h1 className="text-lg font-semibold text-[var(--color-on-surface)] mb-1">Authenticating Node...</h1>
+            <p className="text-sm text-[var(--color-on-surface-variant)]">Connecting to local CrisisMesh protocol</p>
           </div>
         </div>
       </div>
     );
   }
 
+  // Login Screen
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
-        <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-200 p-8 text-center">
-          <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
-            <Signal size={32} className="text-blue-600" />
+      <div className="min-h-screen flex items-center justify-center bg-[var(--color-background)] p-4">
+        <Card className="max-w-md w-full p-8 text-center">
+          <div className="w-16 h-16 bg-[var(--color-primary-container)] rounded-2xl flex items-center justify-center mx-auto mb-6">
+            <Icon name="sensors" size={32} className="text-[var(--color-primary)]" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 mb-2">CrisisMesh AI</h1>
-          <p className="text-slate-500 mb-8">Secure disaster response management. Please sign in to access the local mesh network.</p>
-          <button
+          <h1 className="text-2xl font-semibold text-[var(--color-on-surface)] mb-2">CrisisMesh AI</h1>
+          <p className="text-sm text-[var(--color-on-surface-variant)] mb-8">
+            Secure disaster response management. Please sign in to access the local mesh network.
+          </p>
+          
+          {authError && (
+            <div className="mb-6 p-4 bg-[var(--color-error-container)] rounded-xl text-left">
+              <div className="flex items-start gap-3">
+                <Icon name="error" size={20} className="text-[var(--color-error)] flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-medium text-[var(--color-on-error-container)] mb-1">Authentication Error</p>
+                  <p className="text-xs text-[var(--color-on-error-container)] opacity-80">{authError}</p>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          <Button
+            variant="filled"
+            icon="login"
             onClick={handleLogin}
-            disabled={isLoggingIn}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg flex items-center justify-center gap-3 transition-all shadow-sm shadow-blue-600/30 disabled:opacity-50"
+            loading={isLoggingIn}
+            className="w-full"
           >
-            {isLoggingIn ? <Loader2 size={20} className="animate-spin" /> : <LogIn size={20} />}
             Sign in with Google
-          </button>
-          <p className="mt-6 text-xs text-slate-400">
+          </Button>
+          <p className="mt-6 text-xs text-[var(--color-outline)]">
             By signing in, you agree to the local protocol terms of service.
           </p>
-        </div>
+        </Card>
       </div>
     );
   }
+
+  const navItems = [
+    { id: 'dashboard', icon: 'space_dashboard', label: 'Home' },
+    { id: 'map', icon: 'map', label: 'Map' },
+    { id: 'request', icon: 'report', label: 'Report' },
+    { id: 'volunteers', icon: 'engineering', label: 'Team' },
+    { id: 'profile', icon: 'account_circle', label: 'Profile' },
+  ];
 
   return (
     <ErrorBoundary>
       <Toaster position="top-right" />
-      <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans selection:bg-blue-100 selection:text-blue-900 pb-24 md:pb-0">
+      <div className="min-h-screen bg-[var(--color-background)] text-[var(--color-on-background)] font-sans pb-24 md:pb-0">
         <Header 
           activeTab={activeTab} 
           setActiveTab={setActiveTab} 
@@ -544,40 +609,31 @@ export default function App() {
 
         {showOnboarding && <Onboarding onComplete={handleOnboardingComplete} />}
         <FeedbackWidget />
+        <SOSDialog 
+          open={showSOSDialog}
+          onClose={() => setShowSOSDialog(false)}
+          onSubmit={handleIncidentSubmit}
+          userProfile={userProfile}
+        />
 
-        {/* Mobile Navigation (M3 Style) */}
-        <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-xl border-t border-slate-200/50 pb-safe pt-2 px-2 flex justify-around items-center shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
-          {[
-            { id: 'dashboard', icon: LayoutDashboard, label: 'Home' },
-            { id: 'map', icon: MapIcon, label: 'Map' },
-            { id: 'request', icon: AlertTriangle, label: 'Report' },
-            { id: 'volunteers', icon: Users, label: 'Team' },
-            { id: 'profile', icon: UserIcon, label: 'Profile' },
-            ...(isAdmin ? [{ id: 'users', icon: UserIcon, label: 'Users' }] : [])
-          ].map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button 
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className="flex flex-col items-center justify-center w-16 h-14 gap-1 relative group"
-              >
-                <div className={`flex items-center justify-center w-14 h-8 rounded-full transition-all duration-300 ${
-                  isActive ? 'bg-blue-100 text-blue-700' : 'text-slate-600 group-hover:bg-slate-100'
-                }`}>
-                  <tab.icon size={20} className={isActive ? 'fill-blue-100/50' : ''} />
-                </div>
-                <span className={`text-[11px] font-bold transition-colors ${
-                  isActive ? 'text-blue-900' : 'text-slate-600'
-                }`}>{tab.label}</span>
-              </button>
-            );
-          })}
+        {/* Mobile Navigation */}
+        <div className="md:hidden">
+          <NavigationBar
+            items={navItems}
+            activeId={activeTab}
+            onChange={setActiveTab}
+          />
         </div>
 
-        {/* Main Content Area */}
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-          {activeTab === 'map' && <MapView requests={requests} onComplete={handleCompleteRequest} />}
+        {/* Main Content */}
+        <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+          {activeTab === 'map' && (
+            <MapView 
+              requests={requests} 
+              onComplete={handleCompleteRequest}
+              onOpenSOSForm={() => setShowSOSDialog(true)}
+            />
+          )}
           {activeTab === 'request' && <IncidentForm onSubmit={handleIncidentSubmit} userProfile={userProfile} />}
           {activeTab === 'dashboard' && (
             <Dashboard 
@@ -606,78 +662,7 @@ export default function App() {
               isAdmin={isAdmin}
             />
           )}
-          {activeTab === 'help' && (
-            <div className="max-w-4xl mx-auto animate-in fade-in duration-300">
-              <div className="mb-8">
-                <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Help & Protocol</h2>
-                <p className="text-slate-500 mt-1">Understanding how CrisisMesh AI operates in disaster scenarios.</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {[
-                  {
-                    title: "AI Triage System",
-                    description: "Our AI analyzes keywords in your situation report to assign priority levels. Use clear language like 'critical injury' or 'need water' for accurate results.",
-                    icon: ShieldAlert,
-                    color: "text-red-600",
-                    bg: "bg-red-50/50",
-                    border: "border-red-200/50"
-                  },
-                  {
-                    title: "Mesh Networking",
-                    description: "CrisisMesh is built for offline use. When you submit a ticket, it's relayed through local peer-to-peer nodes until it reaches a responder.",
-                    icon: Signal,
-                    color: "text-blue-600",
-                    bg: "bg-blue-50/50",
-                    border: "border-blue-200/50"
-                  },
-                  {
-                    title: "Responder Workflow",
-                    description: "Responders are assigned based on proximity and availability. Once a task is assigned, the responder's status changes to 'Busy'.",
-                    icon: Users,
-                    color: "text-amber-600",
-                    bg: "bg-amber-50/50",
-                    border: "border-amber-200/50"
-                  },
-                  {
-                    title: "Incident Resolution",
-                    description: "Always mark an incident as 'Completed' once the situation is resolved. This frees up the responder for the next critical task.",
-                    icon: CheckCircle2,
-                    color: "text-emerald-600",
-                    bg: "bg-emerald-50/50",
-                    border: "border-emerald-200/50"
-                  }
-                ].map((item, idx) => (
-                  <div key={idx} className="glass-panel p-6 rounded-3xl shadow-sm">
-                    <div className={`w-12 h-12 ${item.bg} rounded-xl flex items-center justify-center mb-4 border ${item.border} shadow-sm`}>
-                      <item.icon size={24} className={item.color} />
-                    </div>
-                    <h3 className="font-bold text-slate-900 mb-2">{item.title}</h3>
-                    <p className="text-slate-600 text-sm leading-relaxed font-medium">{item.description}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-12 p-8 bg-blue-600 rounded-3xl text-white relative overflow-hidden shadow-lg">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-blue-400/30 via-transparent to-transparent"></div>
-                <div className="relative z-10">
-                  <h3 className="text-xl font-bold mb-2">Need immediate technical support?</h3>
-                  <p className="text-blue-100 mb-6 max-w-md font-medium">If the mesh network is unstable, try moving to a higher elevation or closer to a known relay node.</p>
-                  <button 
-                    onClick={() => setShowOnboarding(true)}
-                    className="bg-white text-blue-600 font-bold py-3 px-8 rounded-xl hover:bg-blue-50 transition-colors shadow-sm shadow-blue-900/20"
-                  >
-                    Replay Onboarding
-                  </button>
-                </div>
-                <Radio size={200} className="absolute -bottom-10 -right-10 text-blue-500/20 rotate-12" />
-              </div>
-            </div>
-          )}
         </main>
-        
-        {/* Subtle background grid effect */}
-        <div className="fixed inset-0 z-[-1] bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9IjEiIGZpbGw9InJnYmEoMCwwLDAsMC4wNSkiLz48L3N2Zz4=')] opacity-50 pointer-events-none"></div>
       </div>
     </ErrorBoundary>
   );

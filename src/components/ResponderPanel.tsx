@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Server, User, MapPin, Coffee, Moon, Play, Clock, X } from 'lucide-react';
 import { Volunteer, IncidentRequest } from '../types';
+import { Icon, Card, Avatar, Switch, Button, Chip, Dialog } from './ui/M3Components';
 
 interface ResponderPanelProps {
   volunteers: Volunteer[];
@@ -36,57 +36,65 @@ const StatusBadge: React.FC<{ status?: string; until?: number }> = ({ status, un
     return () => clearInterval(interval);
   }, [until]);
 
-  const getStatusColor = () => {
+  const getStatusConfig = () => {
     switch (status) {
-      case 'On Break': return 'bg-amber-100 text-amber-700 border-amber-200';
-      case 'Offline': return 'bg-slate-100 text-slate-600 border-slate-200';
-      default: return 'bg-emerald-100 text-emerald-700 border-emerald-200';
+      case 'On Break': return { color: 'warning' as const, icon: 'coffee' };
+      case 'Offline': return { color: 'default' as const, icon: 'dark_mode' };
+      default: return { color: 'success' as const, icon: 'play_arrow' };
     }
   };
 
-  const getIcon = () => {
-    switch (status) {
-      case 'On Break': return <Coffee size={12} />;
-      case 'Offline': return <Moon size={12} />;
-      default: return <Play size={12} />;
-    }
-  };
+  const config = getStatusConfig();
 
   return (
-    <div className={`px-3 py-1 rounded-full border text-[10px] font-black uppercase tracking-widest flex items-center gap-2 ${getStatusColor()}`}>
-      {getIcon()}
-      {status || 'Active'}
-      {timeLeft && <span className="opacity-60 tabular-nums">({timeLeft})</span>}
-    </div>
+    <Chip 
+      label={`${status || 'Active'}${timeLeft ? ` (${timeLeft})` : ''}`}
+      color={config.color}
+      icon={config.icon}
+    />
   );
 };
 
-export const ResponderPanel: React.FC<ResponderPanelProps> = ({ volunteers, requests, onToggleAvailability, onUpdateStatus }) => {
+export const ResponderPanel: React.FC<ResponderPanelProps> = ({ 
+  volunteers, 
+  requests, 
+  onToggleAvailability, 
+  onUpdateStatus 
+}) => {
   const [statusModalVol, setStatusModalVol] = useState<Volunteer | null>(null);
   const [selectedDuration, setSelectedDuration] = useState<number>(30);
 
+  const availableCount = volunteers.filter(v => v.isAvailable).length;
+
   return (
     <motion.div 
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      className="max-w-5xl mx-auto"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="max-w-4xl mx-auto space-y-6"
     >
-      <div className="mb-8">
-        <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Responder Management</h2>
-        <p className="text-slate-500 mt-1">Monitor and manage available response units and their current mission status.</p>
+      {/* Header */}
+      <div>
+        <h2 className="text-xl font-semibold text-[var(--color-on-surface)]">Responder Management</h2>
+        <p className="text-sm text-[var(--color-on-surface-variant)] mt-1">
+          Monitor and manage available response units and their current status.
+        </p>
       </div>
 
-      <div className="glass-panel rounded-3xl shadow-sm overflow-hidden">
-        <div className="px-8 py-5 border-b border-slate-100/50 bg-slate-50/30 flex items-center justify-between">
-          <div className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-2">
-            <Server size={16} /> Connected Nodes
-          </div>
-          <div className="px-4 py-1.5 bg-blue-50 text-blue-700 border border-blue-100/50 rounded-full text-[10px] font-bold uppercase tracking-wider">
-            {volunteers.filter(v => v.isAvailable).length} Available Units
-          </div>
+      {/* Stats Card */}
+      <Card className="p-4 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Icon name="engineering" size={24} className="text-[var(--color-primary)]" />
+          <span className="text-sm font-medium text-[var(--color-on-surface)]">Connected Units</span>
         </div>
-        
-        <div className="divide-y divide-slate-100/50">
+        <div className="flex items-center gap-2">
+          <span className="text-2xl font-semibold text-[var(--color-on-surface)]">{availableCount}</span>
+          <span className="text-sm text-[var(--color-on-surface-variant)]">/ {volunteers.length} available</span>
+        </div>
+      </Card>
+
+      {/* Responders List */}
+      <Card className="overflow-hidden">
+        <div className="divide-y divide-[var(--color-outline-variant)]">
           {volunteers.map(vol => {
             const assignedTask = requests.find(r => 
               r.status === 'Assigned' && 
@@ -94,180 +102,178 @@ export const ResponderPanel: React.FC<ResponderPanelProps> = ({ volunteers, requ
             );
 
             return (
-              <div key={vol.id} className="p-8 hover:bg-slate-50/50 transition-colors">
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-                  <div className="flex items-center gap-6">
-                    <div className="relative">
-                      <div className="w-14 h-14 bg-slate-50 border border-slate-200/50 rounded-2xl flex items-center justify-center text-slate-400 shadow-sm">
-                        <User size={24} />
-                      </div>
-                      {vol.isAvailable && (
-                        <span className="absolute -top-1 -right-1 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full shadow-sm"></span>
-                      )}
+              <div key={vol.id} className="p-4 hover:bg-[var(--color-surface-variant)]/50 transition-colors">
+                <div className="flex items-center gap-4">
+                  {/* Avatar */}
+                  <Avatar 
+                    name={vol.name} 
+                    size="large"
+                    status={vol.isAvailable ? 'online' : vol.status === 'On Break' ? 'busy' : 'offline'}
+                  />
+
+                  {/* Info */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="font-medium text-[var(--color-on-surface)] truncate">{vol.name}</h3>
+                      <StatusBadge status={vol.status} until={vol.statusUntil} />
                     </div>
-                    <div>
-                      <div className="flex items-center gap-3">
-                        <h3 className="font-bold text-lg text-slate-900">{vol.name}</h3>
-                        <StatusBadge status={vol.status} until={vol.statusUntil} />
-                      </div>
-                      <div className="flex items-center gap-3 mt-1">
-                        <div className="flex items-center gap-1 text-xs font-medium text-slate-500">
-                          <MapPin size={12} />
-                          {vol.location}
-                        </div>
-                        <div className="w-1 h-1 bg-slate-300 rounded-full"></div>
-                        <div className="text-xs font-medium text-slate-400 uppercase tracking-wider">
-                          ID: {vol.id.slice(0, 8)}
-                        </div>
-                      </div>
+                    <div className="flex items-center gap-4 text-xs text-[var(--color-on-surface-variant)]">
+                      <span className="flex items-center gap-1">
+                        <Icon name="badge" size={14} />
+                        {vol.role}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Icon name="location_on" size={14} />
+                        {vol.location}
+                      </span>
                     </div>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 lg:gap-12">
-                    {/* Mission Status */}
-                    <div className="min-w-[240px]">
-                      {assignedTask ? (
-                        <div className="bg-blue-50/50 border border-blue-100/50 p-4 rounded-2xl">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider">Active Mission</span>
-                            <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider ${
-                              assignedTask.priority === 'HIGH' ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-amber-50 text-amber-600 border border-amber-100'
-                            }`}>
-                              {assignedTask.priority}
-                            </span>
-                          </div>
-                          <p className="font-semibold text-slate-900 text-sm line-clamp-1">{assignedTask.type}</p>
-                          <p className="text-[11px] text-slate-500 font-medium mt-1 flex items-center gap-1">
-                            <MapPin size={12} /> {assignedTask.location}
-                          </p>
+                  {/* Mission Status */}
+                  <div className="hidden sm:block w-48">
+                    {assignedTask ? (
+                      <Card variant="outlined" className="p-3 border-[var(--color-primary)]">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-[10px] font-medium text-[var(--color-primary)] uppercase">Active</span>
+                          <Chip 
+                            label={assignedTask.priority} 
+                            color={assignedTask.priority === 'HIGH' ? 'error' : 'warning'}
+                          />
                         </div>
-                      ) : (
-                        <div className="bg-slate-50/50 border border-slate-100/50 p-4 rounded-2xl flex items-center justify-center">
-                          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Standing By</p>
-                        </div>
-                      )}
-                    </div>
+                        <p className="text-xs font-medium text-[var(--color-on-surface)] truncate">{assignedTask.type}</p>
+                      </Card>
+                    ) : (
+                      <div className="p-3 bg-[var(--color-surface-variant)] rounded-xl text-center">
+                        <span className="text-xs text-[var(--color-on-surface-variant)]">Standing By</span>
+                      </div>
+                    )}
+                  </div>
 
-                    <div className="flex items-center gap-4">
-                      <button
-                        onClick={() => setStatusModalVol(vol)}
-                        className="px-5 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-full text-[11px] font-bold uppercase tracking-wider transition-colors flex items-center gap-2 shadow-sm"
-                      >
-                        <Clock size={14} />
-                        Set Status
-                      </button>
-                      <button
-                        onClick={() => onToggleAvailability(vol)}
-                        className={`relative inline-flex h-8 w-14 items-center rounded-full transition-colors shadow-inner ${
-                          vol.isAvailable ? 'bg-emerald-500' : 'bg-slate-200'
-                        }`}
-                      >
-                        <span className={`inline-block h-6 w-6 transform rounded-full bg-white shadow-sm transition-transform ${
-                          vol.isAvailable ? 'translate-x-7' : 'translate-x-1'
-                        }`} />
-                      </button>
-                    </div>
+                  {/* Actions */}
+                  <div className="flex items-center gap-3">
+                    <Button
+                      variant="text"
+                      icon="schedule"
+                      onClick={() => setStatusModalVol(vol)}
+                      className="hidden sm:flex"
+                    >
+                      Status
+                    </Button>
+                    <Switch
+                      checked={vol.isAvailable}
+                      onChange={() => onToggleAvailability(vol)}
+                    />
                   </div>
                 </div>
+
+                {/* Mobile Mission Info */}
+                {assignedTask && (
+                  <div className="sm:hidden mt-3 pt-3 border-t border-[var(--color-outline-variant)]">
+                    <Card variant="outlined" className="p-3 border-[var(--color-primary)]">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-[10px] font-medium text-[var(--color-primary)] uppercase">Active Mission</span>
+                        <Chip 
+                          label={assignedTask.priority} 
+                          color={assignedTask.priority === 'HIGH' ? 'error' : 'warning'}
+                        />
+                      </div>
+                      <p className="text-xs font-medium text-[var(--color-on-surface)]">{assignedTask.type}</p>
+                      <p className="text-[10px] text-[var(--color-on-surface-variant)] mt-1 flex items-center gap-1">
+                        <Icon name="location_on" size={12} />
+                        {assignedTask.location}
+                      </p>
+                    </Card>
+                  </div>
+                )}
               </div>
             );
           })}
+
+          {/* Empty State */}
           {volunteers.length === 0 && (
-            <div className="p-24 text-center flex flex-col items-center">
-              <div className="w-40 h-40 mb-6 relative">
-                <svg viewBox="0 0 200 200" className="w-full h-full text-slate-100" fill="currentColor">
-                  <circle cx="100" cy="100" r="80" />
-                  <circle cx="100" cy="100" r="60" className="text-slate-200/50" />
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-16 h-16 bg-white rounded-full shadow-md flex items-center justify-center text-slate-400 border border-slate-100">
-                    <Server size={32} />
-                  </div>
-                </div>
-              </div>
-              <p className="font-bold text-slate-900 text-xl mb-2">No nodes detected</p>
-              <p className="text-base text-slate-500 font-medium">The mesh network is currently empty.</p>
+            <div className="p-12 text-center">
+              <Icon name="group_off" size={48} className="text-[var(--color-outline)] mx-auto mb-4" />
+              <h3 className="font-medium text-[var(--color-on-surface)] mb-1">No responders connected</h3>
+              <p className="text-sm text-[var(--color-on-surface-variant)]">
+                The network is currently empty.
+              </p>
             </div>
           )}
         </div>
-      </div>
+      </Card>
 
-      <AnimatePresence>
+      {/* Status Modal */}
+      <Dialog
+        open={!!statusModalVol}
+        onClose={() => setStatusModalVol(null)}
+        title="Set Operational Status"
+        actions={
+          <Button variant="filled" onClick={() => setStatusModalVol(null)}>Done</Button>
+        }
+      >
         {statusModalVol && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200/50"
-            >
-              <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                <div>
-                  <h3 className="text-lg font-bold text-slate-900">Set Operational Status</h3>
-                  <p className="text-slate-500 text-[11px] font-bold mt-1 uppercase tracking-wider">Unit: {statusModalVol.name}</p>
-                </div>
-                <button onClick={() => setStatusModalVol(null)} className="w-8 h-8 flex items-center justify-center rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors">
-                  <X size={20} />
+          <div className="space-y-6">
+            <p className="text-sm text-[var(--color-on-surface-variant)]">
+              Unit: <span className="font-medium text-[var(--color-on-surface)]">{statusModalVol.name}</span>
+            </p>
+            
+            {/* Status Options */}
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { id: 'Active', icon: 'play_arrow', color: 'success' },
+                { id: 'On Break', icon: 'coffee', color: 'warning' },
+                { id: 'Offline', icon: 'dark_mode', color: 'default' }
+              ].map(status => (
+                <button
+                  key={status.id}
+                  onClick={() => onUpdateStatus(statusModalVol.id, status.id as any, status.id === 'Active' ? undefined : selectedDuration)}
+                  className={`
+                    flex flex-col items-center gap-2 p-4 rounded-2xl border transition-all
+                    ${statusModalVol.status === status.id 
+                      ? status.color === 'success'
+                        ? 'border-[var(--color-success)] bg-[var(--color-success-container)] text-[var(--color-on-success-container)]'
+                        : status.color === 'warning'
+                        ? 'border-[var(--color-warning)] bg-[var(--color-warning-container)] text-[var(--color-on-warning-container)]'
+                        : 'border-[var(--color-outline)] bg-[var(--color-surface-variant)] text-[var(--color-on-surface)]'
+                      : 'border-[var(--color-outline-variant)] text-[var(--color-on-surface-variant)] hover:bg-[var(--color-surface-variant)]'
+                    }
+                  `}
+                >
+                  <Icon name={status.icon} size={24} />
+                  <span className="text-xs font-medium">{status.id}</span>
                 </button>
-              </div>
-              
-              <div className="p-6 space-y-8">
-                <div className="grid grid-cols-3 gap-3">
-                  {[
-                    { id: 'Active', icon: <Play size={18} />, color: 'emerald' },
-                    { id: 'On Break', icon: <Coffee size={18} />, color: 'amber' },
-                    { id: 'Offline', icon: <Moon size={18} />, color: 'slate' }
-                  ].map(status => (
+              ))}
+            </div>
+
+            {/* Duration Selection */}
+            {statusModalVol.status !== 'Active' && (
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-[var(--color-on-surface-variant)]">Duration</label>
+                <div className="grid grid-cols-4 gap-2">
+                  {[15, 30, 60, 120].map(mins => (
                     <button
-                      key={status.id}
-                      onClick={() => onUpdateStatus(statusModalVol.id, status.id as any, status.id === 'Active' ? undefined : selectedDuration)}
-                      className={`flex flex-col items-center gap-3 p-4 rounded-3xl border transition-colors ${
-                        statusModalVol.status === status.id 
-                          ? `border-${status.color}-500 bg-${status.color}-50 text-${status.color}-700 shadow-sm` 
-                          : 'border-slate-200 hover:border-slate-300 text-slate-500 bg-slate-50/50'
-                      }`}
+                      key={mins}
+                      onClick={() => {
+                        setSelectedDuration(mins);
+                        onUpdateStatus(statusModalVol.id, statusModalVol.status as any, mins);
+                      }}
+                      className={`
+                        py-2 rounded-lg text-sm font-medium transition-all
+                        ${selectedDuration === mins 
+                          ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)]' 
+                          : 'bg-[var(--color-surface-variant)] text-[var(--color-on-surface-variant)] hover:bg-[var(--color-surface-container-high)]'
+                        }
+                      `}
                     >
-                      {status.icon}
-                      <span className="text-[10px] font-bold uppercase tracking-wider">{status.id}</span>
+                      {mins}m
                     </button>
                   ))}
                 </div>
-
-                {statusModalVol.status !== 'Active' && (
-                  <div className="space-y-3">
-                    <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider">Duration (Minutes)</label>
-                    <div className="grid grid-cols-4 gap-2">
-                      {[15, 30, 60, 120].map(mins => (
-                        <button
-                          key={mins}
-                          onClick={() => {
-                            setSelectedDuration(mins);
-                            onUpdateStatus(statusModalVol.id, statusModalVol.status as any, mins);
-                          }}
-                          className={`py-2 rounded-full text-xs font-bold transition-colors border ${
-                            selectedDuration === mins 
-                              ? 'bg-slate-900 text-white border-slate-900 shadow-sm' 
-                              : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                          }`}
-                        >
-                          {mins}m
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <button 
-                  onClick={() => setStatusModalVol(null)}
-                  className="w-full bg-slate-900 text-white font-semibold py-3.5 rounded-xl hover:bg-slate-800 transition-colors shadow-sm"
-                >
-                  Done
-                </button>
               </div>
-            </motion.div>
+            )}
           </div>
         )}
-      </AnimatePresence>
+      </Dialog>
     </motion.div>
   );
 };
