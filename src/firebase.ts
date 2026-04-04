@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getAuth, browserLocalPersistence, setPersistence } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 // Import the Firebase configuration
@@ -14,6 +14,7 @@ const getAuthDomain = () => {
     
     // List of known deployment domains that should use themselves as authDomain
     const deploymentDomains = [
+      'crisis-ai-five.vercel.app',
       'ais-dev-3znct5j5p7mrojnb343s3p-274251171185.asia-southeast1.run.app',
       'run.app',
       'vercel.app',
@@ -43,3 +44,8 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfigBase.firestoreDatabaseId);
 export const auth = getAuth(app);
+
+// Set auth persistence to LOCAL (survives browser restarts)
+setPersistence(auth, browserLocalPersistence).catch((error) => {
+  console.error('[CrisisMesh] Failed to set auth persistence:', error);
+});

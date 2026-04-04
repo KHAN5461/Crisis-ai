@@ -62,32 +62,48 @@ export default function App() {
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
   const [authError, setAuthError] = useState<string | null>(null);
 
-  // Handle redirect result on page load
+  // Handle redirect result on page load (for redirect-based sign-in)
   useEffect(() => {
     const handleRedirectResult = async () => {
+      // Check if we're returning from a redirect
+      const urlParams = new URLSearchParams(window.location.search);
+      const hasAuthParams = urlParams.has('apiKey') || urlParams.has('oobCode') || window.location.hash.includes('access_token');
+      
+      if (hasAuthParams) {
+        setIsLoggingIn(true);
+      }
+      
       try {
         const result = await getRedirectResult(auth);
         if (result?.user) {
           setAuthError(null);
+          // Clean up URL params after successful redirect
+          if (hasAuthParams) {
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
         }
       } catch (error: any) {
         console.error("Redirect result error:", error);
         if (error.code === 'auth/unauthorized-domain') {
           const currentDomain = window.location.hostname;
           setAuthError(
-            `Domain "${currentDomain}" is not authorized. Please add it to Firebase Console > Authentication > Settings > Authorized domains.`
+            `Domain "${currentDomain}" is not authorized for authentication. Please add it to Firebase Console > Authentication > Settings > Authorized domains.`
           );
+        } else if (error.code === 'auth/popup-closed-by-user') {
+          setAuthError('Sign-in was cancelled. Please try again.');
+        } else if (error.code) {
+          setAuthError(`Authentication failed: ${error.message}`);
         }
+      } finally {
+        setIsLoggingIn(false);
       }
     };
     handleRedirectResult();
   }, []);
 
-  // Auth Initialization
+  // Auth Initialization - listens for authentication state changes
   useEffect(() => {
-    console.log("[v0] Setting up auth state listener...");
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      console.log("[v0] Auth state changed:", currentUser ? currentUser.email : "No user");
       setIsLoggingIn(false);
       if (currentUser) {
         setUser(currentUser);
@@ -133,18 +149,18 @@ export default function App() {
   };
 
   const handleLogin = async () => {
-    console.log("[v0] Starting login...");
     setIsLoggingIn(true);
     setAuthError(null);
     try {
       const provider = new GoogleAuthProvider();
-      console.log("[v0] GoogleAuthProvider created, attempting popup sign-in...");
+      // Add scopes for better profile access
+      provider.addScope('email');
+      provider.addScope('profile');
+      
       // Try popup first, fall back to redirect if it fails
       try {
-        const result = await signInWithPopup(auth, provider);
-        console.log("[v0] Popup sign-in successful:", result.user.email);
+        await signInWithPopup(auth, provider);
       } catch (popupError: any) {
-        console.log("[v0] Popup error:", popupError.code, popupError.message);
         // Handle specific error codes
         if (popupError.code === 'auth/unauthorized-domain') {
           const currentDomain = window.location.hostname;
