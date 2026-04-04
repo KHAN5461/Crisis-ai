@@ -32,6 +32,19 @@ function LocationMarker({ position, setPosition }: { position: L.LatLng | null, 
   );
 }
 
+// Geolocation options for fast location fetching
+const GEOLOCATION_OPTIONS: PositionOptions = {
+  enableHighAccuracy: false, // Faster but less precise
+  timeout: 5000, // 5 second timeout
+  maximumAge: 60000, // Cache location for 1 minute
+};
+
+const GEOLOCATION_OPTIONS_HIGH_ACCURACY: PositionOptions = {
+  enableHighAccuracy: true, // More precise for map picker
+  timeout: 10000,
+  maximumAge: 0,
+};
+
 export const IncidentForm: React.FC<IncidentFormProps> = ({ onSubmit, userProfile }) => {
   const [formData, setFormData] = useState({ 
     name: userProfile?.displayName || '', 
@@ -43,7 +56,24 @@ export const IncidentForm: React.FC<IncidentFormProps> = ({ onSubmit, userProfil
   const [isFetchingLocation, setIsFetchingLocation] = useState(false);
   const [showMapPicker, setShowMapPicker] = useState(false);
   const [mapPosition, setMapPosition] = useState<L.LatLng | null>(null);
+  const [mapCenter, setMapCenter] = useState<[number, number]>([51.505, -0.09]);
   const [relayStatus, setRelayStatus] = useState<'idle' | 'relaying' | 'success' | 'error'>('idle');
+  const [cachedCoords, setCachedCoords] = useState<{ lat: number; lng: number } | null>(null);
+
+  // Pre-cache location on mount for faster access
+  useEffect(() => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          setCachedCoords({ lat: latitude, lng: longitude });
+          setMapCenter([latitude, longitude]);
+        },
+        () => {}, // Silent fail for pre-cache
+        GEOLOCATION_OPTIONS
+      );
+    }
+  }, []);
 
   useEffect(() => {
     if (userProfile?.displayName) {
@@ -61,16 +91,38 @@ export const IncidentForm: React.FC<IncidentFormProps> = ({ onSubmit, userProfil
     }
   };
 
-  const handleGetCurrentLocation = () => {
+  const handleGetCurrentLocation = async () => {
     if (!navigator.geolocation) {
       alert("Geolocation is not supported by your browser");
       return;
     }
 
     setIsFetchingLocation(true);
+
+    // Use cached coords if available for instant response
+    if (cachedCoords) {
+      const address = await reverseGeocode(cachedCoords.lat, cachedCoords.lng);
+      setFormData(prev => ({ ...prev, location: address }));
+      setIsFetchingLocation(false);
+      
+      // Refresh cache in background with high accuracy
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const { latitude, longitude } = position.coords;
+          setCachedCoords({ lat: latitude, lng: longitude });
+          const freshAddress = await reverseGeocode(latitude, longitude);
+          setFormData(prev => ({ ...prev, location: freshAddress }));
+        },
+        () => {},
+        GEOLOCATION_OPTIONS_HIGH_ACCURACY
+      );
+      return;
+    }
+
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
+        setCachedCoords({ lat: latitude, lng: longitude });
         const address = await reverseGeocode(latitude, longitude);
         setFormData(prev => ({ ...prev, location: address }));
         setIsFetchingLocation(false);
@@ -79,7 +131,8 @@ export const IncidentForm: React.FC<IncidentFormProps> = ({ onSubmit, userProfil
         console.error("Error fetching location:", error);
         setIsFetchingLocation(false);
         alert("Unable to retrieve your location. Please enter it manually.");
-      }
+      },
+      GEOLOCATION_OPTIONS
     );
   };
 
@@ -90,6 +143,42 @@ export const IncidentForm: React.FC<IncidentFormProps> = ({ onSubmit, userProfil
       setFormData(prev => ({ ...prev, location: address }));
       setIsFetchingLocation(false);
       setShowMapPicker(false);
+    }
+  };
+
+  const handleOpenMapPicker = () => {
+    // Pre-set map to current location when opening
+    if (cachedCoords) {
+      setMapCenter([cachedCoords.lat, cachedCoords.lng]);
+      setMapPosition(L.latLng(cachedCoords.lat, cachedCoords.lng));
+    } else if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          setCachedCoords({ lat: latitude, lng: longitude });
+          setMapCenter([latitude, longitude]);
+          setMapPosition(L.latLng(latitude, longitude));
+        },
+        () => {},
+        GEOLOCATION_OPTIONS
+      );
+    }
+    setShowMapPicker(true);
+  };
+
+  const handleUseMyLocationOnMap = () => {
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const { latitude, longitude } = position.coords;
+          setCachedCoords({ lat: latitude, lng: longitude });
+          setMapPosition(L.latLng(latitude, longitude));
+        },
+        () => {
+          alert("Unable to get your location.");
+        },
+        GEOLOCATION_OPTIONS_HIGH_ACCURACY
+      );
     }
   };
 
@@ -190,7 +279,7 @@ export const IncidentForm: React.FC<IncidentFormProps> = ({ onSubmit, userProfil
                 <div className="flex gap-2">
                   <button 
                     type="button"
-                    onClick={() => setShowMapPicker(true)}
+                    onClick={handleOpenMapPicker}
                     className="text-xs font-medium text-[var(--color-on-surface-variant)] hover:text-[var(--color-on-surface)] flex items-center gap-1 px-3 py-1.5 bg-[var(--color-surface-variant)] rounded-full transition-colors"
                   >
                     <Icon name="map" size={14} />
@@ -288,17 +377,26 @@ export const IncidentForm: React.FC<IncidentFormProps> = ({ onSubmit, userProfil
           </>
         }
       >
-        <div className="h-[300px] rounded-xl overflow-hidden -mx-6 -mt-2">
-          <MapContainer center={[51.505, -0.09]} zoom={13} scrollWheelZoom={true} style={{ height: '100%', width: '100%' }}>
+        <div className="h-[300px] rounded-xl overflow-hidden -mx-6 -mt-2 relative">
+          <MapContainer key={`${mapCenter[0]}-${mapCenter[1]}`} center={mapCenter} zoom={15} scrollWheelZoom={true} style={{ height: '100%', width: '100%' }}>
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
             />
             <LocationMarker position={mapPosition} setPosition={setMapPosition} />
           </MapContainer>
+          {/* My Location Button Overlay */}
+          <button
+            type="button"
+            onClick={handleUseMyLocationOnMap}
+            className="absolute bottom-3 right-3 z-[1000] bg-[var(--color-surface)] shadow-lg rounded-full p-3 hover:bg-[var(--color-surface-variant)] transition-colors"
+            title="Use my current location"
+          >
+            <Icon name="my_location" size={20} className="text-[var(--color-primary)]" />
+          </button>
         </div>
         <p className="text-xs text-[var(--color-on-surface-variant)] mt-3 text-center">
-          Click on the map to select a location
+          Tap on map or use <span className="text-[var(--color-primary)] font-medium">My Location</span> button to select
         </p>
       </Dialog>
     </motion.div>

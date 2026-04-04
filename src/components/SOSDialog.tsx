@@ -10,6 +10,13 @@ interface SOSDialogProps {
   userProfile: UserProfile | null;
 }
 
+// Fast geolocation options
+const GEOLOCATION_OPTIONS: PositionOptions = {
+  enableHighAccuracy: false,
+  timeout: 5000,
+  maximumAge: 60000,
+};
+
 export const SOSDialog: React.FC<SOSDialogProps> = ({ open, onClose, onSubmit, userProfile }) => {
   const [formData, setFormData] = useState({ 
     name: '', 
@@ -21,6 +28,27 @@ export const SOSDialog: React.FC<SOSDialogProps> = ({ open, onClose, onSubmit, u
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isFetchingLocation, setIsFetchingLocation] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [cachedCoords, setCachedCoords] = useState<{ lat: number; lng: number } | null>(null);
+
+  // Pre-cache and auto-fill location when dialog opens
+  useEffect(() => {
+    if (open && navigator.geolocation && !formData.location) {
+      setIsFetchingLocation(true);
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const { latitude, longitude } = position.coords;
+          setCachedCoords({ lat: latitude, lng: longitude });
+          const address = await reverseGeocode(latitude, longitude);
+          setFormData(prev => ({ ...prev, location: address }));
+          setIsFetchingLocation(false);
+        },
+        () => {
+          setIsFetchingLocation(false);
+        },
+        GEOLOCATION_OPTIONS
+      );
+    }
+  }, [open]);
 
   useEffect(() => {
     if (userProfile?.displayName) {
@@ -44,16 +72,26 @@ export const SOSDialog: React.FC<SOSDialogProps> = ({ open, onClose, onSubmit, u
     }
   };
 
-  const handleGetCurrentLocation = () => {
+  const handleGetCurrentLocation = async () => {
     if (!navigator.geolocation) {
       alert("Geolocation is not supported by your browser");
       return;
     }
 
     setIsFetchingLocation(true);
+
+    // Use cached coords for instant response
+    if (cachedCoords) {
+      const address = await reverseGeocode(cachedCoords.lat, cachedCoords.lng);
+      setFormData(prev => ({ ...prev, location: address }));
+      setIsFetchingLocation(false);
+      return;
+    }
+
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
+        setCachedCoords({ lat: latitude, lng: longitude });
         const address = await reverseGeocode(latitude, longitude);
         setFormData(prev => ({ ...prev, location: address }));
         setIsFetchingLocation(false);
@@ -62,7 +100,8 @@ export const SOSDialog: React.FC<SOSDialogProps> = ({ open, onClose, onSubmit, u
         console.error("Error fetching location:", error);
         setIsFetchingLocation(false);
         alert("Unable to retrieve your location. Please enter it manually.");
-      }
+      },
+      GEOLOCATION_OPTIONS
     );
   };
 
