@@ -60,6 +60,7 @@ export default function App() {
   const [requests, setRequests] = useState<IncidentRequest[]>([]);
   const [volunteers, setVolunteers] = useState<Volunteer[]>([]);
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   // Handle redirect result on page load
   useEffect(() => {
@@ -67,10 +68,16 @@ export default function App() {
       try {
         const result = await getRedirectResult(auth);
         if (result?.user) {
-          console.log("[v0] Redirect sign-in successful");
+          setAuthError(null);
         }
       } catch (error: any) {
-        console.error("[v0] Redirect result error:", error);
+        console.error("Redirect result error:", error);
+        if (error.code === 'auth/unauthorized-domain') {
+          const currentDomain = window.location.hostname;
+          setAuthError(
+            `Domain "${currentDomain}" is not authorized. Please add it to Firebase Console > Authentication > Settings > Authorized domains.`
+          );
+        }
       }
     };
     handleRedirectResult();
@@ -125,18 +132,27 @@ export default function App() {
 
   const handleLogin = async () => {
     setIsLoggingIn(true);
+    setAuthError(null);
     try {
       const provider = new GoogleAuthProvider();
       // Try popup first, fall back to redirect if it fails
       try {
         await signInWithPopup(auth, provider);
       } catch (popupError: any) {
-        console.log("[v0] Popup blocked or failed, using redirect:", popupError.code);
-        // If popup is blocked or fails due to unauthorized domain, use redirect
+        // Handle specific error codes
+        if (popupError.code === 'auth/unauthorized-domain') {
+          const currentDomain = window.location.hostname;
+          setAuthError(
+            `Domain "${currentDomain}" is not authorized for Google Sign-In. Please add it to Firebase Console > Authentication > Settings > Authorized domains.`
+          );
+          setIsLoggingIn(false);
+          return;
+        }
+        
+        // If popup is blocked or closed, try redirect
         if (
           popupError.code === 'auth/popup-blocked' ||
           popupError.code === 'auth/popup-closed-by-user' ||
-          popupError.code === 'auth/unauthorized-domain' ||
           popupError.code === 'auth/operation-not-supported-in-this-environment'
         ) {
           await signInWithRedirect(auth, provider);
@@ -145,7 +161,8 @@ export default function App() {
         }
       }
     } catch (error: any) {
-      console.error("[v0] Login error:", error);
+      console.error("Login error:", error);
+      setAuthError(error.message || 'Failed to sign in. Please try again.');
       setIsLoggingIn(false);
     }
   };
@@ -514,6 +531,19 @@ export default function App() {
           <p className="text-sm text-[var(--color-on-surface-variant)] mb-8">
             Secure disaster response management. Please sign in to access the local mesh network.
           </p>
+          
+          {authError && (
+            <div className="mb-6 p-4 bg-[var(--color-error-container)] rounded-xl text-left">
+              <div className="flex items-start gap-3">
+                <Icon name="error" size={20} className="text-[var(--color-error)] flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-medium text-[var(--color-on-error-container)] mb-1">Authentication Error</p>
+                  <p className="text-xs text-[var(--color-on-error-container)] opacity-80">{authError}</p>
+                </div>
+              </div>
+            </div>
+          )}
+          
           <Button
             variant="filled"
             icon="login"
