@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { onAuthStateChanged, User, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { onAuthStateChanged, User, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from 'firebase/auth';
 import { 
   collection, 
   onSnapshot, 
@@ -61,9 +61,25 @@ export default function App() {
   const [volunteers, setVolunteers] = useState<Volunteer[]>([]);
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
 
+  // Handle redirect result on page load
+  useEffect(() => {
+    const handleRedirectResult = async () => {
+      try {
+        const result = await getRedirectResult(auth);
+        if (result?.user) {
+          console.log("[v0] Redirect sign-in successful");
+        }
+      } catch (error: any) {
+        console.error("[v0] Redirect result error:", error);
+      }
+    };
+    handleRedirectResult();
+  }, []);
+
   // Auth Initialization
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setIsLoggingIn(false);
       if (currentUser) {
         setUser(currentUser);
         
@@ -111,10 +127,25 @@ export default function App() {
     setIsLoggingIn(true);
     try {
       const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
-    } catch (error) {
-      console.error("Login error:", error);
-    } finally {
+      // Try popup first, fall back to redirect if it fails
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (popupError: any) {
+        console.log("[v0] Popup blocked or failed, using redirect:", popupError.code);
+        // If popup is blocked or fails due to unauthorized domain, use redirect
+        if (
+          popupError.code === 'auth/popup-blocked' ||
+          popupError.code === 'auth/popup-closed-by-user' ||
+          popupError.code === 'auth/unauthorized-domain' ||
+          popupError.code === 'auth/operation-not-supported-in-this-environment'
+        ) {
+          await signInWithRedirect(auth, provider);
+        } else {
+          throw popupError;
+        }
+      }
+    } catch (error: any) {
+      console.error("[v0] Login error:", error);
       setIsLoggingIn(false);
     }
   };
