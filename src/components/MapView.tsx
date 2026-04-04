@@ -4,7 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { IncidentRequest } from '../types';
 import { motion } from 'motion/react';
-import { MapPin, AlertTriangle, User, CheckCircle2, Crosshair } from 'lucide-react';
+import { Icon, FAB, Card, Chip, Button } from './ui/M3Components';
 
 // Helper component to handle map centering
 const ChangeView = ({ center, zoom }: { center: [number, number], zoom: number }) => {
@@ -18,9 +18,10 @@ const ChangeView = ({ center, zoom }: { center: [number, number], zoom: number }
 interface MapViewProps {
   requests: IncidentRequest[];
   onComplete: (id: string) => Promise<void>;
+  onOpenSOSForm: () => void;
 }
 
-export const MapView: React.FC<MapViewProps> = ({ requests, onComplete }) => {
+export const MapView: React.FC<MapViewProps> = ({ requests, onComplete, onOpenSOSForm }) => {
   const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
   const [mapCenter, setMapCenter] = useState<[number, number]>([34.0522, -118.2437]);
   const [zoom, setZoom] = useState(12);
@@ -51,10 +52,10 @@ export const MapView: React.FC<MapViewProps> = ({ requests, onComplete }) => {
   };
 
   const getMarkerIcon = (priority: string) => {
-    const color = priority === 'HIGH' ? '#ef4444' : priority === 'MEDIUM' ? '#fbbf24' : '#10b981';
+    const color = priority === 'HIGH' ? '#DC2626' : priority === 'MEDIUM' ? '#EAB308' : '#16A34A';
     return L.divIcon({
       className: 'custom-div-icon',
-      html: `<div style="background-color: ${color}; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 15px ${color};"></div>`,
+      html: `<div style="background-color: ${color}; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 15px ${color}, 0 2px 8px rgba(0,0,0,0.3);"></div>`,
       iconSize: [16, 16],
       iconAnchor: [8, 8]
     });
@@ -64,36 +65,46 @@ export const MapView: React.FC<MapViewProps> = ({ requests, onComplete }) => {
     return L.divIcon({
       className: 'user-location-icon',
       html: `<div class="relative">
-        <div class="absolute -inset-2 bg-blue-500/30 rounded-full animate-ping"></div>
-        <div style="background-color: #3b82f6; width: 14px; height: 14px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 10px #3b82f6; position: relative; z-index: 10;"></div>
+        <div style="position: absolute; inset: -8px; background-color: rgba(67, 56, 202, 0.2); border-radius: 50%; animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>
+        <div style="background-color: #4338CA; width: 14px; height: 14px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 10px #4338CA; position: relative; z-index: 10;"></div>
       </div>`,
       iconSize: [14, 14],
       iconAnchor: [7, 7]
     });
   };
 
+  const getPriorityColor = (priority: string): 'error' | 'warning' | 'success' => {
+    switch (priority) {
+      case 'HIGH': return 'error';
+      case 'MEDIUM': return 'warning';
+      default: return 'success';
+    }
+  };
+
   return (
     <motion.div 
       initial={{ opacity: 0, scale: 0.98 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="h-[calc(100vh-12rem)] rounded-3xl overflow-hidden border border-slate-200/80 shadow-lg relative"
+      className="h-[calc(100vh-12rem)] rounded-2xl overflow-hidden border border-[var(--color-outline-variant)] shadow-lg relative"
     >
       <MapContainer 
         center={mapCenter} 
         zoom={zoom} 
         style={{ height: '100%', width: '100%' }}
         scrollWheelZoom={true}
+        className="dark-map"
       >
         <ChangeView center={mapCenter} zoom={zoom} />
+        {/* Dark tile layer */}
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+          url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
         />
         
         {userLocation && (
           <Marker position={userLocation} icon={getUserIcon()}>
             <Popup>
-              <div className="p-1 text-[10px] font-bold text-slate-900">Your Current Location</div>
+              <div className="p-2 text-sm font-medium text-[var(--color-on-surface)]">Your Location</div>
             </Popup>
           </Marker>
         )}
@@ -105,40 +116,35 @@ export const MapView: React.FC<MapViewProps> = ({ requests, onComplete }) => {
               position={[req.lat, req.lng]}
               icon={getMarkerIcon(req.priority)}
             >
-              <Popup className="custom-popup">
-                <div className="p-3 min-w-[220px]">
+              <Popup className="m3-popup">
+                <div className="p-4 min-w-[240px] bg-[var(--color-surface-container)]">
                   <div className="flex justify-between items-start mb-3">
-                    <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${
-                      req.priority === 'HIGH' ? 'bg-red-50 text-red-700 border border-red-100' :
-                      req.priority === 'MEDIUM' ? 'bg-amber-50 text-amber-700 border border-amber-100' :
-                      'bg-emerald-50 text-emerald-700 border border-emerald-100'
-                    }`}>
-                      {req.priority}
-                    </span>
-                    <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">#{req.id.slice(0, 6)}</span>
+                    <Chip label={req.priority} color={getPriorityColor(req.priority)} />
+                    <span className="text-xs font-mono text-[var(--color-outline)]">#{req.id.slice(0, 6)}</span>
                   </div>
                   
-                  <h3 className="font-bold text-slate-900 mb-1.5">{req.type}</h3>
-                  <p className="text-xs text-slate-600 font-medium mb-4 leading-relaxed line-clamp-2">{req.description}</p>
+                  <h3 className="font-semibold text-[var(--color-on-surface)] mb-2">{req.type}</h3>
+                  <p className="text-xs text-[var(--color-on-surface-variant)] mb-4 line-clamp-2">{req.description}</p>
                   
                   <div className="space-y-2 mb-4">
-                    <div className="flex items-center gap-2 text-xs font-medium text-slate-600">
-                      <MapPin size={14} className="text-slate-400" />
+                    <div className="flex items-center gap-2 text-xs text-[var(--color-on-surface-variant)]">
+                      <Icon name="location_on" size={14} />
                       {req.location}
                     </div>
-                    <div className="flex items-center gap-2 text-xs font-medium text-slate-600">
-                      <User size={14} className="text-slate-400" />
+                    <div className="flex items-center gap-2 text-xs text-[var(--color-on-surface-variant)]">
+                      <Icon name="person" size={14} />
                       {req.name}
                     </div>
                   </div>
 
-                  <button 
+                  <Button 
+                    variant="filled"
+                    icon="check_circle"
                     onClick={() => onComplete(req.id)}
-                    className="w-full bg-slate-900 text-white text-[11px] font-semibold py-2.5 rounded-lg hover:bg-slate-800 transition-all flex items-center justify-center gap-2 shadow-sm"
+                    className="w-full text-xs"
                   >
-                    <CheckCircle2 size={14} />
                     Resolve Mission
-                  </button>
+                  </Button>
                 </div>
               </Popup>
             </Marker>
@@ -150,31 +156,41 @@ export const MapView: React.FC<MapViewProps> = ({ requests, onComplete }) => {
       {userLocation && (
         <button 
           onClick={handleCenterOnMe}
-          className="absolute top-6 right-6 z-[1000] bg-white p-3 rounded-2xl border border-slate-200 shadow-xl text-slate-600 hover:text-blue-600 transition-all active:scale-95"
+          className="absolute top-4 right-4 z-[1000] w-12 h-12 bg-[var(--color-surface-container)] rounded-xl border border-[var(--color-outline-variant)] shadow-lg flex items-center justify-center text-[var(--color-on-surface-variant)] hover:bg-[var(--color-surface-variant)] transition-colors"
           title="Center on my location"
         >
-          <Crosshair size={20} />
+          <Icon name="my_location" size={22} />
         </button>
       )}
 
+      {/* SOS FAB */}
+      <FAB
+        icon="sos"
+        label="SOS"
+        size="large"
+        variant="primary"
+        onClick={onOpenSOSForm}
+        className="absolute bottom-6 right-6 z-[1000] bg-[var(--color-error)] text-[var(--color-on-error)] hover:bg-[#B91C1C]"
+      />
+
       {/* Legend Overlay */}
-      <div className="absolute bottom-6 left-6 z-[1000] bg-white/90 backdrop-blur-md p-4 rounded-2xl border border-slate-200 shadow-xl">
-        <h4 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Priority Legend</h4>
+      <Card className="absolute bottom-6 left-6 z-[1000] p-4 bg-[var(--color-surface-container)]/95 backdrop-blur-sm">
+        <h4 className="text-xs font-medium text-[var(--color-on-surface-variant)] mb-3">Priority Legend</h4>
         <div className="space-y-2">
           <div className="flex items-center gap-3">
-            <div className="w-3 h-3 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]"></div>
-            <span className="text-[10px] font-bold text-slate-700">High Priority</span>
+            <div className="w-3 h-3 rounded-full bg-[var(--color-error)] shadow-[0_0_8px_var(--color-error)]" />
+            <span className="text-xs font-medium text-[var(--color-on-surface)]">High Priority</span>
           </div>
           <div className="flex items-center gap-3">
-            <div className="w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.5)]"></div>
-            <span className="text-[10px] font-bold text-slate-700">Medium Priority</span>
+            <div className="w-3 h-3 rounded-full bg-[var(--color-warning)] shadow-[0_0_8px_var(--color-warning)]" />
+            <span className="text-xs font-medium text-[var(--color-on-surface)]">Medium Priority</span>
           </div>
           <div className="flex items-center gap-3">
-            <div className="w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></div>
-            <span className="text-[10px] font-bold text-slate-700">Low Priority</span>
+            <div className="w-3 h-3 rounded-full bg-[var(--color-success)] shadow-[0_0_8px_var(--color-success)]" />
+            <span className="text-xs font-medium text-[var(--color-on-surface)]">Low Priority</span>
           </div>
         </div>
-      </div>
+      </Card>
     </motion.div>
   );
 };

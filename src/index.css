@@ -1,37 +1,243 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
 @import "tailwindcss";
 @import "leaflet/dist/leaflet.css";
 
-@theme {
+@theme inline {
+  /* Typography */
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Material Design 3 Color Palette */
+  --color-primary: #4338CA;
+  --color-primary-container: #E8E5FF;
+  --color-on-primary: #FFFFFF;
+  --color-on-primary-container: #1A1080;
+  
+  --color-secondary: #5B5F71;
+  --color-secondary-container: #E0E3F3;
+  --color-on-secondary: #FFFFFF;
+  --color-on-secondary-container: #181C2A;
+
+  --color-background: #FAFAFA;
+  --color-surface: #F2F2F4;
+  --color-surface-variant: #E7E7EC;
+  --color-surface-container: #FFFFFF;
+  --color-surface-container-high: #EEEEF2;
+  --color-surface-container-highest: #E6E6EA;
+  
+  --color-on-background: #1B1B1F;
+  --color-on-surface: #1B1B1F;
+  --color-on-surface-variant: #46464F;
+  
+  --color-outline: #777680;
+  --color-outline-variant: #C7C5D0;
+
+  /* Status Colors */
+  --color-error: #DC2626;
+  --color-error-container: #FEE2E2;
+  --color-on-error: #FFFFFF;
+  --color-on-error-container: #7F1D1D;
+
+  --color-success: #16A34A;
+  --color-success-container: #DCFCE7;
+  --color-on-success: #FFFFFF;
+  --color-on-success-container: #14532D;
+
+  --color-warning: #EAB308;
+  --color-warning-container: #FEF9C3;
+  --color-on-warning: #1B1B1F;
+  --color-on-warning-container: #713F12;
+
+  /* Elevation */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
 }
 
 /* Base Styles */
 body {
-  @apply bg-slate-50 text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-900;
+  background-color: var(--color-background);
+  color: var(--color-on-background);
+  @apply antialiased;
+}
+
+/* Material Symbols */
+.material-symbols-outlined {
+  font-variation-settings:
+    'FILL' 0,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 24;
+}
+
+.material-symbols-outlined.filled {
+  font-variation-settings:
+    'FILL' 1,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 24;
 }
 
 /* Custom Utilities */
 @layer utilities {
-  .glass-panel {
-    @apply bg-white/80 backdrop-blur-xl border border-white/20 shadow-sm;
+  /* Material 3 Surface Styles */
+  .m3-surface {
+    background-color: var(--color-surface-container);
+    border-radius: var(--radius-lg);
   }
+
+  .m3-surface-elevated {
+    background-color: var(--color-surface-container);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+
+  .m3-card {
+    background-color: var(--color-surface-container);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    transition: box-shadow 0.2s ease, transform 0.2s ease;
+  }
+
+  .m3-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transform: translateY(-1px);
+  }
+
+  .m3-filled-button {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    border-radius: var(--radius-full);
+    font-weight: 600;
+    padding: 10px 24px;
+    transition: all 0.2s ease;
+  }
+
+  .m3-filled-button:hover {
+    box-shadow: 0 1px 3px rgba(67, 56, 202, 0.3);
+  }
+
+  .m3-outlined-button {
+    border: 1px solid var(--color-outline);
+    color: var(--color-primary);
+    border-radius: var(--radius-full);
+    font-weight: 600;
+    padding: 10px 24px;
+    transition: all 0.2s ease;
+  }
+
+  .m3-outlined-button:hover {
+    background-color: var(--color-primary-container);
+  }
+
+  .m3-text-button {
+    color: var(--color-primary);
+    border-radius: var(--radius-full);
+    font-weight: 600;
+    padding: 10px 12px;
+    transition: all 0.2s ease;
+  }
+
+  .m3-text-button:hover {
+    background-color: rgba(67, 56, 202, 0.08);
+  }
+
+  .m3-fab {
+    background-color: var(--color-primary-container);
+    color: var(--color-on-primary-container);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+    transition: all 0.2s ease;
+  }
+
+  .m3-fab:hover {
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+  }
+
+  .m3-chip {
+    border-radius: var(--radius-sm);
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.15s ease;
+  }
+
+  .m3-input {
+    background-color: var(--color-surface-variant);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    transition: all 0.2s ease;
+    outline: none;
+  }
+
+  .m3-input:focus {
+    background-color: var(--color-surface-container);
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
+
+  .m3-list-item {
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    transition: background-color 0.15s ease;
+  }
+
+  .m3-list-item:hover {
+    background-color: rgba(0, 0, 0, 0.04);
+  }
+
+  /* Status Chips */
+  .chip-error {
+    background-color: var(--color-error-container);
+    color: var(--color-on-error-container);
+  }
+
+  .chip-warning {
+    background-color: var(--color-warning-container);
+    color: var(--color-on-warning-container);
+  }
+
+  .chip-success {
+    background-color: var(--color-success-container);
+    color: var(--color-on-success-container);
+  }
+
+  /* Legacy support */
+  .glass-panel {
+    background-color: var(--color-surface-container);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+  
   .card-hover {
-    @apply transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 hover:border-slate-300;
+    transition: all 0.2s ease;
+  }
+  
+  .card-hover:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transform: translateY(-1px);
   }
 }
 
-/* Leaflet Custom Styles */
+/* Leaflet Custom Styles - Dark Theme */
 .leaflet-container {
   font-family: inherit;
+  background-color: #1a1a2e;
+}
+
+.dark-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9);
 }
 
 .leaflet-popup-content-wrapper {
-  border-radius: 1rem !important;
+  border-radius: 16px !important;
   padding: 0 !important;
-  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1) !important;
-  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15) !important;
+  border: none !important;
 }
 
 .leaflet-popup-content {
@@ -41,4 +247,99 @@ body {
 
 .leaflet-popup-tip-container {
   display: none;
+}
+
+/* Material 3 Switch */
+.m3-switch {
+  position: relative;
+  width: 52px;
+  height: 32px;
+  background-color: var(--color-surface-variant);
+  border-radius: 16px;
+  border: 2px solid var(--color-outline);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.m3-switch.active {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.m3-switch .thumb {
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  background-color: var(--color-outline);
+  border-radius: 50%;
+  transition: all 0.2s ease;
+}
+
+.m3-switch.active .thumb {
+  left: 30px;
+  width: 24px;
+  height: 24px;
+  background-color: var(--color-on-primary);
+}
+
+/* Dialog Backdrop */
+.m3-dialog-backdrop {
+  background-color: rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(4px);
+}
+
+/* Navigation Rail / Bottom Nav */
+.m3-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+  transition: all 0.2s ease;
+  color: var(--color-on-surface-variant);
+}
+
+.m3-nav-item:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+
+.m3-nav-item.active {
+  color: var(--color-on-primary-container);
+}
+
+.m3-nav-item.active .nav-indicator {
+  background-color: var(--color-primary-container);
+}
+
+/* Top App Bar */
+.m3-top-app-bar {
+  background-color: var(--color-surface-container);
+  height: 64px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--color-outline-variant);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-outline);
 }
