@@ -85,7 +85,9 @@ export default function App() {
 
   // Auth Initialization
   useEffect(() => {
+    console.log("[v0] Setting up auth state listener...");
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      console.log("[v0] Auth state changed:", currentUser ? currentUser.email : "No user");
       setIsLoggingIn(false);
       if (currentUser) {
         setUser(currentUser);
@@ -131,14 +133,18 @@ export default function App() {
   };
 
   const handleLogin = async () => {
+    console.log("[v0] Starting login...");
     setIsLoggingIn(true);
     setAuthError(null);
     try {
       const provider = new GoogleAuthProvider();
+      console.log("[v0] GoogleAuthProvider created, attempting popup sign-in...");
       // Try popup first, fall back to redirect if it fails
       try {
-        await signInWithPopup(auth, provider);
+        const result = await signInWithPopup(auth, provider);
+        console.log("[v0] Popup sign-in successful:", result.user.email);
       } catch (popupError: any) {
+        console.log("[v0] Popup error:", popupError.code, popupError.message);
         // Handle specific error codes
         if (popupError.code === 'auth/unauthorized-domain') {
           const currentDomain = window.location.hostname;
@@ -155,13 +161,14 @@ export default function App() {
           popupError.code === 'auth/popup-closed-by-user' ||
           popupError.code === 'auth/operation-not-supported-in-this-environment'
         ) {
+          console.log("[v0] Falling back to redirect sign-in...");
           await signInWithRedirect(auth, provider);
         } else {
           throw popupError;
         }
       }
     } catch (error: any) {
-      console.error("Login error:", error);
+      console.error("[v0] Login error:", error);
       setAuthError(error.message || 'Failed to sign in. Please try again.');
       setIsLoggingIn(false);
     }
