@@ -39,15 +39,7 @@ const firebaseConfig = {
   authDomain: getAuthDomain()
 };
 
-console.log("[v0] Firebase config:", {
-  projectId: firebaseConfig.projectId,
-  authDomain: firebaseConfig.authDomain,
-  currentHost: typeof window !== 'undefined' ? window.location.hostname : 'SSR'
-});
-
 // Initialize Firebase SDK
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfigBase.firestoreDatabaseId);
 export const auth = getAuth(app);
-
-console.log("[v0] Firebase initialized successfully");
