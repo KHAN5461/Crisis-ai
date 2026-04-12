@@ -764,7 +764,6 @@ export default function App() {
             />
           )}
         </main>
-        )}
 
         {/* Mobile Navigation */}
         {!showNotificationPage && (
@@ -775,6 +774,7 @@ export default function App() {
               onChange={setActiveTab}
             />
           </div>
+        )}
         )}
       </div>
     </ErrorBoundary>
