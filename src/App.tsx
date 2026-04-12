@@ -764,6 +764,7 @@ export default function App() {
             />
           )}
         </main>
+        )}
 
         {/* Mobile Navigation */}
         {!showNotificationPage && (
