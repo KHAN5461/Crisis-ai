@@ -85,7 +85,7 @@ export const MapView: React.FC<MapViewProps> = ({ requests, onComplete, onOpenSO
     <motion.div 
       initial={{ opacity: 0, scale: 0.98 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="h-[calc(100vh-12rem)] rounded-2xl overflow-hidden border border-[var(--color-outline-variant)] shadow-lg relative"
+      className="w-full h-[calc(100vh-120px)] rounded-2xl overflow-hidden border border-[var(--color-outline-variant)] shadow-lg relative bg-[var(--color-surface)]"
     >
       <MapContainer 
         center={mapCenter} 
@@ -152,45 +152,59 @@ export const MapView: React.FC<MapViewProps> = ({ requests, onComplete, onOpenSO
         ))}
       </MapContainer>
 
-      {/* Center on Me Button */}
-      {userLocation && (
-        <button 
-          onClick={handleCenterOnMe}
-          className="absolute top-4 right-4 z-[1000] w-12 h-12 bg-[var(--color-surface-container)] rounded-xl border border-[var(--color-outline-variant)] shadow-lg flex items-center justify-center text-[var(--color-on-surface-variant)] hover:bg-[var(--color-surface-variant)] transition-colors"
-          title="Center on my location"
-        >
-          <Icon name="my_location" size={22} />
-        </button>
-      )}
-
-      {/* SOS FAB */}
-      <FAB
-        icon="sos"
-        label="SOS"
-        size="large"
-        variant="primary"
-        onClick={onOpenSOSForm}
-        className="absolute bottom-6 right-6 z-[1000] bg-[var(--color-error)] text-[var(--color-on-error)] hover:bg-[#B91C1C]"
-      />
-
-      {/* Legend Overlay */}
-      <Card className="absolute bottom-6 left-6 z-[1000] p-4 bg-[var(--color-surface-container)]/95 backdrop-blur-sm">
-        <h4 className="text-xs font-medium text-[var(--color-on-surface-variant)] mb-3">Priority Legend</h4>
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
-            <div className="w-3 h-3 rounded-full bg-[var(--color-error)] shadow-[0_0_8px_var(--color-error)]" />
-            <span className="text-xs font-medium text-[var(--color-on-surface)]">High Priority</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="w-3 h-3 rounded-full bg-[var(--color-warning)] shadow-[0_0_8px_var(--color-warning)]" />
-            <span className="text-xs font-medium text-[var(--color-on-surface)]">Medium Priority</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="w-3 h-3 rounded-full bg-[var(--color-success)] shadow-[0_0_8px_var(--color-success)]" />
-            <span className="text-xs font-medium text-[var(--color-on-surface)]">Low Priority</span>
-          </div>
+      {/* Map Controls Container - Positioned to avoid overlap */}
+      <div className="absolute inset-0 pointer-events-none">
+        {/* Top-Right Controls */}
+        <div className="absolute top-4 right-4 z-[1000] flex flex-col gap-2 pointer-events-auto">
+          {userLocation && (
+            <motion.button 
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={handleCenterOnMe}
+              className="w-12 h-12 bg-[var(--color-surface-container)] rounded-xl border border-[var(--color-outline-variant)] shadow-lg flex items-center justify-center text-[var(--color-on-surface-variant)] hover:bg-[var(--color-surface-variant)] transition-colors"
+              title="Center on my location"
+              aria-label="Center map on my location"
+            >
+              <Icon name="my_location" size={22} />
+            </motion.button>
+          )}
         </div>
-      </Card>
+
+        {/* Bottom-Right Controls (SOS) */}
+        <div className="absolute bottom-6 right-6 z-[1000] pointer-events-auto">
+          <motion.button
+            whileHover={{ scale: 1.08 }}
+            whileTap={{ scale: 0.92 }}
+            onClick={onOpenSOSForm}
+            className="flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--color-error)] text-[var(--color-on-error)] font-semibold shadow-lg hover:bg-[#B91C1C] transition-all active:shadow-md"
+            aria-label="Open SOS form"
+          >
+            <Icon name="sos" size={20} />
+            <span className="hidden sm:inline">SOS</span>
+          </motion.button>
+        </div>
+
+        {/* Bottom-Left Legend Card */}
+        <div className="absolute bottom-6 left-6 z-[999] pointer-events-auto">
+          <Card className="p-4 bg-[var(--color-surface-container)]/95 backdrop-blur-sm border border-[var(--color-outline-variant)]">
+            <h4 className="text-xs font-medium text-[var(--color-on-surface-variant)] mb-3">Priority Legend</h4>
+            <div className="space-y-2">
+              <div className="flex items-center gap-3">
+                <div className="w-3 h-3 rounded-full bg-[var(--color-error)] shadow-[0_0_8px_var(--color-error)]" />
+                <span className="text-xs font-medium text-[var(--color-on-surface)]">High Priority</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-3 h-3 rounded-full bg-[var(--color-warning)] shadow-[0_0_8px_var(--color-warning)]" />
+                <span className="text-xs font-medium text-[var(--color-on-surface)]">Medium Priority</span>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="w-3 h-3 rounded-full bg-[var(--color-success)] shadow-[0_0_8px_var(--color-success)]" />
+                <span className="text-xs font-medium text-[var(--color-on-surface)]">Low Priority</span>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </div>
     </motion.div>
   );
 };

@@ -1,0 +1,195 @@
+/* Material Design 3 Visual Hierarchy Styles */
+
+/* Typography Hierarchy */
+.h1-title {
+  font-size: 2.5rem;
+  line-height: 2.75rem;
+  font-weight: 700;
+  letter-spacing: -0.015625rem;
+  color: var(--color-on-background);
+}
+
+.h2-title {
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--color-on-background);
+}
+
+.h3-title {
+  font-size: 1.5rem;
+  line-height: 1.75rem;
+  font-weight: 600;
+  letter-spacing: 0.009375rem;
+  color: var(--color-on-background);
+}
+
+.h4-title {
+  font-size: 1.125rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.0625rem;
+  color: var(--color-on-background);
+}
+
+.h5-title {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.0125rem;
+  color: var(--color-on-background);
+}
+
+/* Body Text */
+.body-large {
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  font-weight: 400;
+  letter-spacing: 0.0625rem;
+  color: var(--color-on-background);
+}
+
+.body-medium {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 400;
+  letter-spacing: 0.03125rem;
+  color: var(--color-on-background);
+}
+
+.body-small {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 400;
+  letter-spacing: 0.0125rem;
+  color: var(--color-on-surface-variant);
+}
+
+/* Label Text */
+.label-large {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.00625rem;
+  color: var(--color-on-surface);
+}
+
+.label-medium {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.03125rem;
+  color: var(--color-on-surface-variant);
+}
+
+.label-small {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.0125rem;
+  color: var(--color-on-surface-variant);
+}
+
+/* Priority Indicators */
+.priority-critical {
+  color: var(--color-error);
+  font-weight: 700;
+  letter-spacing: 0.0125rem;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+}
+
+.priority-high {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.priority-medium {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+.priority-low {
+  color: var(--color-success);
+  font-weight: 400;
+}
+
+/* Elevation Effects */
+.elevation-0 {
+  box-shadow: none;
+}
+
+.elevation-1 {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.elevation-2 {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08), 0 3px 8px rgba(0, 0, 0, 0.1);
+}
+
+.elevation-3 {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1), 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+.elevation-4 {
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12), 0 12px 24px rgba(0, 0, 0, 0.14);
+}
+
+/* Color Intensity States */
+.state-critical {
+  background-color: var(--color-error-container);
+  color: var(--color-on-error-container);
+  border: 1px solid var(--color-error);
+}
+
+.state-warning {
+  background-color: var(--color-warning-container);
+  color: var(--color-on-warning-container);
+  border: 1px solid var(--color-warning);
+}
+
+.state-success {
+  background-color: var(--color-success-container);
+  color: var(--color-on-success-container);
+  border: 1px solid var(--color-success);
+}
+
+.state-info {
+  background-color: var(--color-primary-container);
+  color: var(--color-on-primary-container);
+  border: 1px solid var(--color-primary);
+}
+
+/* Focus States */
+.focus-ring {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.focus-ring-error {
+  outline: 2px solid var(--color-error);
+  outline-offset: 2px;
+}
+
+/* Disabled States */
+.disabled-element {
+  opacity: 0.38;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Interactive Elements */
+.interactive-hover {
+  transition: all 0.2s ease-out;
+}
+
+.interactive-hover:hover {
+  background-color: rgba(67, 56, 202, 0.08);
+  transform: translateY(-1px);
+}
+
+.interactive-active:active {
+  background-color: rgba(67, 56, 202, 0.12);
+  transform: translateY(0);
+}
