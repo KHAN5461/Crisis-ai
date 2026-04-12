@@ -28,6 +28,7 @@ import { Profile } from './components/Profile';
 import { MapView } from './components/MapView';
 import { FeedbackWidget } from './components/FeedbackWidget';
 import { SOSDialog } from './components/SOSDialog';
+import { Notifications } from './components/Notifications';
 import { Icon, NavigationBar, Button, Card } from './components/ui/M3Components';
 
 // --- HELPER FUNCTIONS ---
@@ -527,6 +528,15 @@ export default function App() {
     }
   }, [allUsers]);
 
+  // Notification handlers
+  const handleDeleteNotification = useCallback((id: string) => {
+    setNotifications(prev => prev.filter(n => n.id !== id));
+  }, []);
+
+  const handleClearAllNotifications = useCallback(() => {
+    setNotifications([]);
+  }, []);
+
   // Loading State
   if (!isAuthReady) {
     return (
@@ -588,6 +598,7 @@ export default function App() {
     { id: 'dashboard', icon: 'space_dashboard', label: 'Home' },
     { id: 'map', icon: 'map', label: 'Map' },
     { id: 'request', icon: 'report', label: 'Report' },
+    { id: 'notifications', icon: 'notifications', label: 'Alerts' },
     { id: 'volunteers', icon: 'engineering', label: 'Team' },
     { id: 'profile', icon: 'account_circle', label: 'Profile' },
   ];
@@ -651,6 +662,15 @@ export default function App() {
               requests={requests}
               onToggleAvailability={handleToggleAvailability} 
               onUpdateStatus={handleUpdateVolunteerStatus}
+            />
+          )}
+          {activeTab === 'notifications' && (
+            <Notifications
+              notifications={notifications}
+              onMarkAsRead={handleMarkAsRead}
+              onDelete={handleDeleteNotification}
+              onMarkAllAsRead={handleMarkAllAsRead}
+              onClearAll={handleClearAllNotifications}
             />
           )}
           {activeTab === 'profile' && userProfile && <Profile user={userProfile} onLogout={handleLogout} />}

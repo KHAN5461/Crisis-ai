@@ -5,6 +5,7 @@ import './index.css';
 import { initDB } from './lib/indexeddb';
 import { enableIndexedDbPersistence } from 'firebase/firestore';
 import { db } from './firebase';
+import { initA11yStyles, skipLink } from './lib/a11y';
 
 // Register service worker at runtime (production only)
 function registerServiceWorker() {
@@ -52,6 +53,10 @@ async function initializeOffline() {
 
 // Register service worker
 registerServiceWorker();
+
+// Initialize accessibility features
+initA11yStyles();
+skipLink.addSkipLink('main-content');
 
 // Initialize offline support and render app
 initializeOffline().then(() => {
