@@ -14,12 +14,30 @@ export default defineConfig(({mode}) => {
         registerType: 'autoUpdate',
         includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
         manifest: {
-          name: 'CrisisMesh',
+          name: 'CrisisMesh AI',
           short_name: 'CrisisMesh',
-          description: 'Emergency Response & Incident Management System',
-          theme_color: '#0f172a',
-          background_color: '#0f172a',
+          description: 'Offline-first disaster response & emergency management system',
+          theme_color: '#4338CA',
+          background_color: '#FAFAFA',
           display: 'standalone',
+          scope: '/',
+          start_url: '/',
+          orientation: 'portrait-primary',
+          categories: ['emergency', 'disaster', 'response'],
+          screenshots: [
+            {
+              src: 'icon.svg',
+              sizes: '192x192',
+              type: 'image/svg+xml',
+              form_factor: 'narrow',
+            },
+            {
+              src: 'icon.svg',
+              sizes: '512x512',
+              type: 'image/svg+xml',
+              form_factor: 'wide',
+            },
+          ],
           icons: [
             {
               src: 'icon.svg',
@@ -28,7 +46,47 @@ export default defineConfig(({mode}) => {
               purpose: 'any maskable'
             }
           ]
-        }
+        },
+        workbox: {
+          runtimeCaching: [
+            // Cache Firestore and API calls with network-first strategy
+            {
+              urlPattern: /^https:\/\/firestore\.googleapis\.com\//,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'firebase-cache',
+                expiration: {
+                  maxEntries: 100,
+                  maxAgeSeconds: 24 * 60 * 60, // 24 hours
+                },
+              },
+            },
+            // Cache static assets with cache-first strategy
+            {
+              urlPattern: /\.(js|css|woff2)$/,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'static-assets',
+                expiration: {
+                  maxEntries: 60,
+                  maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
+                },
+              },
+            },
+            // Cache images with cache-first strategy
+            {
+              urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'image-cache',
+                expiration: {
+                  maxEntries: 50,
+                  maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
+                },
+              },
+            },
+          ],
+        },
       })
     ],
     define: {
@@ -40,8 +98,6 @@ export default defineConfig(({mode}) => {
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
     },
   };
