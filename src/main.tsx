@@ -1,22 +1,29 @@
-import {StrictMode, useEffect} from 'react';
+import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
-import { registerSW } from 'virtual:pwa-register';
 import { initDB } from './lib/indexeddb';
 import { enableIndexedDbPersistence } from 'firebase/firestore';
 import { db } from './firebase';
 
-// Register service worker
-const updateSW = registerSW({
-  onNeedRefresh() {
-    // Optional: show a prompt to user
-    console.log('[CrisisMesh PWA] Update available');
-  },
-  onOfflineReady() {
-    console.log('[CrisisMesh PWA] App ready for offline use');
-  },
-});
+// Register service worker at runtime (production only)
+function registerServiceWorker() {
+  if ('serviceWorker' in navigator && import.meta.env.PROD) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js')
+        .then((registration) => {
+          console.log('[CrisisMesh PWA] Service worker registered:', registration.scope);
+          
+          registration.addEventListener('updatefound', () => {
+            console.log('[CrisisMesh PWA] Update available');
+          });
+        })
+        .catch((error) => {
+          console.error('[CrisisMesh PWA] Service worker registration failed:', error);
+        });
+    });
+  }
+}
 
 // Initialize IndexedDB and Firebase persistence
 async function initializeOffline() {
@@ -43,7 +50,10 @@ async function initializeOffline() {
   }
 }
 
-// Initialize before rendering
+// Register service worker
+registerServiceWorker();
+
+// Initialize offline support and render app
 initializeOffline().then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
