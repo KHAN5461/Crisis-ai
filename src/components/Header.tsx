@@ -14,6 +14,7 @@ interface HeaderProps {
   onMarkAsRead: (id: string) => Promise<void>;
   onMarkAllAsRead: () => Promise<void>;
   onShowFeedback?: () => void;
+  onShowNotifications?: () => void;
 }
 
 // Menu items per role
@@ -38,6 +39,7 @@ export const Header: React.FC<HeaderProps> = ({
   onMarkAsRead,
   onMarkAllAsRead,
   onShowFeedback,
+  onShowNotifications,
 }) => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -174,7 +176,9 @@ export const Header: React.FC<HeaderProps> = ({
 
             {/* Notification Bell */}
             <div className="relative" ref={notificationRef}>
-              <button
+              <motion.button
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.95 }}
                 onClick={() => setShowNotifications(!showNotifications)}
                 className={`
                   relative w-10 h-10 flex items-center justify-center rounded-full transition-colors
@@ -183,33 +187,53 @@ export const Header: React.FC<HeaderProps> = ({
                     : 'text-[var(--color-on-surface-variant)] hover:bg-[var(--color-surface-variant)]'
                   }
                 `}
+                aria-label="Notifications"
               >
                 <Icon name="notifications" size={22} filled={showNotifications} />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1 right-1 w-5 h-5 bg-[var(--color-error)] text-[var(--color-on-error)] text-[10px] font-bold rounded-full flex items-center justify-center">
+                  <motion.span 
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+                    className="absolute top-0 right-0 w-6 h-6 bg-[var(--color-error)] text-[var(--color-on-error)] text-[11px] font-bold rounded-full flex items-center justify-center shadow-lg ring-2 ring-[var(--color-background)]"
+                  >
                     {unreadCount > 9 ? '9+' : unreadCount}
-                  </span>
+                  </motion.span>
                 )}
-              </button>
+              </motion.button>
 
               <AnimatePresence>
                 {showNotifications && (
                   <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                    initial={{ opacity: 0, y: 8, scale: 0.94 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.96 }}
-                    className="absolute right-0 mt-2 w-80 bg-[var(--color-surface-container)] rounded-2xl shadow-xl border border-[var(--color-outline-variant)] overflow-hidden"
+                    exit={{ opacity: 0, y: 8, scale: 0.94 }}
+                    transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+                    className="absolute right-0 mt-3 w-80 bg-[var(--color-surface-container)] rounded-2xl shadow-2xl border border-[var(--color-outline-variant)] overflow-hidden z-50"
                   >
                     <div className="p-4 border-b border-[var(--color-outline-variant)] flex items-center justify-between bg-[var(--color-surface-container-high)]">
                       <h3 className="text-sm font-semibold text-[var(--color-on-surface)]">Notifications</h3>
-                      {unreadCount > 0 && (
-                        <button
-                          onClick={onMarkAllAsRead}
-                          className="text-xs font-medium text-[var(--color-primary)] hover:underline"
-                        >
-                          Mark all read
-                        </button>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {unreadCount > 0 && (
+                          <button
+                            onClick={onMarkAllAsRead}
+                            className="text-xs font-medium text-[var(--color-primary)] hover:underline"
+                          >
+                            Mark all read
+                          </button>
+                        )}
+                        {onShowNotifications && (
+                          <button
+                            onClick={() => {
+                              setShowNotifications(false);
+                              onShowNotifications();
+                            }}
+                            className="text-xs font-medium text-[var(--color-primary)] hover:underline"
+                          >
+                            View All
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <div className="max-h-[360px] overflow-y-auto">
                       {notifications.length === 0 ? (

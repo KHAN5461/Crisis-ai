@@ -126,24 +126,39 @@ export const Dashboard: React.FC<DashboardProps> = ({
     >
       {/* Admin/Responder Hero */}
       {canManage && (
-        <Card variant="filled" className="bg-[var(--color-primary)] text-[var(--color-on-primary)] p-6 relative overflow-hidden">
-          <div className="relative z-10 flex items-start gap-4">
-            <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center">
-              <Icon name={isAdmin ? 'shield' : 'engineering'} size={24} />
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          <Card variant="filled" className="bg-gradient-to-br from-[var(--color-primary)] via-[var(--color-primary-container)] to-[var(--color-primary)]/80 text-[var(--color-on-primary)] p-6 relative overflow-hidden">
+            <div className="absolute inset-0 opacity-10">
+              <div className="absolute -top-20 -right-20 w-40 h-40 bg-white rounded-full blur-2xl"></div>
+              <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-white rounded-full blur-2xl"></div>
             </div>
-            <div>
-              <h2 className="text-xl font-semibold">
-                {isAdmin ? 'Command Center' : 'Responder Hub'}
-              </h2>
-              <p className="text-sm text-white/80 mt-1">
-                {isAdmin 
-                  ? 'Oversee the network, manage incidents, and coordinate response teams.'
-                  : 'Track assignments and coordinate field response efforts.'}
-              </p>
+            <div className="relative z-10 flex items-start gap-4">
+              <motion.div 
+                whileHover={{ rotate: 10 }}
+                className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center flex-shrink-0"
+              >
+                <Icon name={isAdmin ? 'shield' : 'engineering'} size={32} className="text-white" />
+              </motion.div>
+              <div>
+                <h2 className="text-2xl font-bold">
+                  {isAdmin ? 'Command Center' : 'Responder Hub'}
+                </h2>
+                <p className="text-sm text-white/90 mt-2">
+                  {isAdmin 
+                    ? 'Oversee the network, manage incidents, and coordinate response teams across all regions.'
+                    : 'Track your active assignments and coordinate field response efforts with precision.'}
+                </p>
+              </div>
             </div>
-          </div>
-          <Icon name="radar" size={180} className="absolute -bottom-12 -right-12 text-white/10" />
-        </Card>
+            <div className="absolute -bottom-16 -right-16 opacity-5">
+              <Icon name={isAdmin ? 'radar' : 'location_on'} size={240} />
+            </div>
+          </Card>
+        </motion.div>
       )}
 
       {/* My Active Missions (Responders) */}
@@ -155,21 +170,24 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {myAssignedRequests.map(req => (
-              <Card key={req.id} variant="outlined" className="border-2 border-[var(--color-primary)] p-5">
+              <Card key={req.id} variant="outlined" className="border-2 border-l-8 border-l-[var(--color-primary)] border-[var(--color-primary)] p-5 hover:shadow-lg transition-shadow duration-300">
                 <div className="flex items-start justify-between mb-4">
                   <div>
                     <Chip label="Active Mission" color="default" />
-                    <h4 className="text-lg font-semibold text-[var(--color-on-surface)] mt-2">{req.type}</h4>
+                    <h4 className="text-lg font-semibold text-[var(--color-on-surface)] mt-2 flex items-center gap-2">
+                      <Icon name="local_fire_department" size={20} className="text-[var(--color-error)]" />
+                      {req.type}
+                    </h4>
                   </div>
                   <Chip label={req.priority} color={getPriorityColor(req.priority)} />
                 </div>
                 
-                <div className="space-y-2 mb-4 text-sm text-[var(--color-on-surface-variant)]">
-                  <div className="flex items-center gap-2">
-                    <Icon name="location_on" size={16} />
+                <div className="space-y-3 mb-4 text-sm">
+                  <div className="flex items-center gap-2 text-[var(--color-on-surface-variant)]">
+                    <Icon name="location_on" size={16} className="text-[var(--color-primary)]" />
                     {req.location}
                   </div>
-                  <p className="pl-6">{req.description}</p>
+                  <p className="text-sm text-[var(--color-on-surface-variant)] bg-[var(--color-surface-variant)] p-3 rounded-lg">{req.description}</p>
                 </div>
 
                 <div className="flex gap-2">
@@ -193,35 +211,55 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* Stats Row */}
       {isAdmin && stats && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Card className="p-4 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[var(--color-primary-container)] flex items-center justify-center text-[var(--color-on-primary-container)]">
-              <Icon name="group" size={24} />
-            </div>
-            <div>
-              <p className="text-xs text-[var(--color-on-surface-variant)]">Total Users</p>
-              <p className="text-2xl font-semibold text-[var(--color-on-surface)]">{stats.totalUsers}</p>
-            </div>
-          </Card>
-          <Card className="p-4 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[var(--color-success-container)] flex items-center justify-center text-[var(--color-on-success-container)]">
-              <Icon name="engineering" size={24} />
-            </div>
-            <div>
-              <p className="text-xs text-[var(--color-on-surface-variant)]">Active Responders</p>
-              <p className="text-2xl font-semibold text-[var(--color-on-surface)]">{stats.activeResponders}</p>
-            </div>
-          </Card>
-          <Card className="p-4 flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-[var(--color-warning-container)] flex items-center justify-center text-[var(--color-on-warning-container)]">
-              <Icon name="pending_actions" size={24} />
-            </div>
-            <div>
-              <p className="text-xs text-[var(--color-on-surface-variant)]">Pending Requests</p>
-              <p className="text-2xl font-semibold text-[var(--color-on-surface)]">{stats.pendingRequests}</p>
-            </div>
-          </Card>
-        </div>
+        <motion.div 
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, staggerChildren: 0.1 }}
+          className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+        >
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <Card className="p-6 bg-gradient-to-br from-[var(--color-primary-container)] to-[var(--color-primary-container)]/50 hover:shadow-lg transition-shadow duration-300">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-xs text-[var(--color-on-surface-variant)] font-medium uppercase tracking-wide">Total Users</p>
+                  <p className="text-3xl font-bold text-[var(--color-on-surface)] mt-2">{stats.totalUsers}</p>
+                  <p className="text-xs text-[var(--color-on-surface-variant)] mt-2">Active across network</p>
+                </div>
+                <div className="w-14 h-14 rounded-xl bg-[var(--color-primary)] flex items-center justify-center text-white">
+                  <Icon name="group" size={24} />
+                </div>
+              </div>
+            </Card>
+          </motion.div>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <Card className="p-6 bg-gradient-to-br from-[var(--color-success-container)] to-[var(--color-success-container)]/50 hover:shadow-lg transition-shadow duration-300">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-xs text-[var(--color-on-surface-variant)] font-medium uppercase tracking-wide">Active Responders</p>
+                  <p className="text-3xl font-bold text-[var(--color-on-surface)] mt-2">{stats.activeResponders}</p>
+                  <p className="text-xs text-[var(--color-on-surface-variant)] mt-2">Ready to respond</p>
+                </div>
+                <div className="w-14 h-14 rounded-xl bg-[var(--color-success)] flex items-center justify-center text-white">
+                  <Icon name="engineering" size={24} />
+                </div>
+              </div>
+            </Card>
+          </motion.div>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <Card className="p-6 bg-gradient-to-br from-[var(--color-warning-container)] to-[var(--color-warning-container)]/50 hover:shadow-lg transition-shadow duration-300">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="text-xs text-[var(--color-on-surface-variant)] font-medium uppercase tracking-wide">Pending Requests</p>
+                  <p className="text-3xl font-bold text-[var(--color-on-surface)] mt-2">{stats.pendingRequests}</p>
+                  <p className="text-xs text-[var(--color-on-surface-variant)] mt-2">Awaiting assignment</p>
+                </div>
+                <div className="w-14 h-14 rounded-xl bg-[var(--color-warning)] flex items-center justify-center text-white">
+                  <Icon name="pending_actions" size={24} />
+                </div>
+              </div>
+            </Card>
+          </motion.div>
+        </motion.div>
       )}
 
       {/* Header + Stats */}
@@ -293,17 +331,24 @@ export const Dashboard: React.FC<DashboardProps> = ({
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
             >
-              <Card className="overflow-hidden flex flex-col h-full">
-                {/* Priority Indicator */}
-                <div className={`h-1 w-full ${
-                  req.priority === 'HIGH' ? 'bg-[var(--color-error)]' :
-                  req.priority === 'MEDIUM' ? 'bg-[var(--color-warning)]' : 'bg-[var(--color-success)]'
+              <Card className="overflow-hidden flex flex-col h-full hover:shadow-lg transition-shadow duration-300">
+                {/* Priority Indicator with gradient */}
+                <div className={`h-1 w-full bg-gradient-to-r ${
+                  req.priority === 'HIGH' ? 'from-[var(--color-error)] to-[#991B1B]' :
+                  req.priority === 'MEDIUM' ? 'from-[var(--color-warning)] to-[#92400E]' : 'from-[var(--color-success)] to-[#166534]'
                 }`} />
                 
                 <div className="p-5 flex flex-col flex-1">
                   {/* Header */}
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex items-center gap-2">
+                      {/* Incident Type Icon */}
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-sm ${
+                        req.priority === 'HIGH' ? 'bg-[var(--color-error)]' :
+                        req.priority === 'MEDIUM' ? 'bg-[var(--color-warning)]' : 'bg-[var(--color-success)]'
+                      }`}>
+                        {req.type.charAt(0)}
+                      </div>
                       <span className="text-xs font-mono text-[var(--color-outline)] bg-[var(--color-surface-variant)] px-2 py-0.5 rounded">
                         #{req.id.slice(0, 8)}
                       </span>
@@ -328,35 +373,35 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </div>
 
                   {/* Content */}
-                  <h3 className="font-semibold text-[var(--color-on-surface)] mb-2">{req.type}</h3>
+                  <h3 className="font-semibold text-lg text-[var(--color-on-surface)] mb-2">{req.type}</h3>
                   <p className="text-sm text-[var(--color-on-surface-variant)] mb-4 line-clamp-2 flex-1">{req.description}</p>
                   
-                  {/* Meta */}
+                  {/* Meta with enhanced icons */}
                   <div className="space-y-2 mb-4 text-sm">
                     <div className="flex items-center gap-2 text-[var(--color-on-surface-variant)]">
-                      <Icon name="location_on" size={16} />
-                      <span className="truncate">{req.location}</span>
+                      <Icon name="location_on" size={16} className="text-[var(--color-primary)]" />
+                      <span className="truncate font-medium">{req.location}</span>
                     </div>
                     <div className="flex items-center gap-2 text-[var(--color-on-surface-variant)]">
-                      <Icon name="person" size={16} />
+                      <Icon name="person" size={16} className="text-[var(--color-primary)]" />
                       <span>{req.name}</span>
                     </div>
                     <div className="flex items-center gap-2 text-[var(--color-outline)]">
-                      <Icon name="schedule" size={16} />
+                      <Icon name="schedule" size={16} className="text-[var(--color-tertiary)]" />
                       <span>{new Date(req.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                     </div>
                   </div>
 
                   {/* Footer */}
                   <div className="pt-3 border-t border-[var(--color-outline-variant)]">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
-                        <span className={`w-2 h-2 rounded-full ${getStatusColor(req.status)} ${req.status === 'Pending' ? 'animate-pulse' : ''}`} />
+                        <span className={`w-2.5 h-2.5 rounded-full ${getStatusColor(req.status)} ${req.status === 'Pending' ? 'animate-pulse' : ''}`} />
                         <span className="text-xs font-medium text-[var(--color-on-surface)]">{req.status}</span>
                       </div>
                       {req.assignedTo && req.status !== 'Completed' && (
-                        <span className="text-xs text-[var(--color-on-surface-variant)]">
-                          Assigned: {req.assignedTo.split(' ')[0]}
+                        <span className="text-xs text-[var(--color-on-surface-variant)] bg-[var(--color-surface-variant)] px-2 py-0.5 rounded-full">
+                          {req.assignedTo.split(' ')[0]}
                         </span>
                       )}
                     </div>

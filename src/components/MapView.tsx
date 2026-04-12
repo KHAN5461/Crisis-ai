@@ -24,8 +24,9 @@ interface MapViewProps {
 
 export const MapView: React.FC<MapViewProps> = ({ requests, onComplete, onOpenSOSForm, onSelectIncident }) => {
   const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
-  const [mapCenter, setMapCenter] = useState<[number, number]>([34.0522, -118.2437]);
-  const [zoom, setZoom] = useState(12);
+  // Default to India (center of India coordinates)
+  const [mapCenter, setMapCenter] = useState<[number, number]>([20.5937, 78.9629]);
+  const [zoom, setZoom] = useState(5);
 
   const activeRequests = requests.filter(r => r.status !== 'Completed');
 

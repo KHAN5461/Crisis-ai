@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { motion } from 'motion/react';
 import { onAuthStateChanged, User, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut } from 'firebase/auth';
 import { 
   collection, 
@@ -28,6 +29,7 @@ import { Profile } from './components/Profile';
 import { MapView } from './components/MapView';
 import { SOSDialog } from './components/SOSDialog';
 import { Notifications } from './components/Notifications';
+import { NotificationPage } from './components/NotificationPage';
 import { TeamManagement } from './components/TeamManagement';
 import { SOSFloatingButton } from './components/SOSFloatingButton';
 import { IncidentDetail } from './components/IncidentDetail';
@@ -67,6 +69,7 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [selectedIncident, setSelectedIncident] = useState<IncidentRequest | null>(null);
   const [showFeedbackDialog, setShowFeedbackDialog] = useState(false);
+  const [showNotificationPage, setShowNotificationPage] = useState(false);
 
   // Handle redirect result on page load (for redirect-based sign-in)
   useEffect(() => {
@@ -560,41 +563,103 @@ export default function App() {
   // Login Screen
   if (!user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--color-background)] p-4">
-        <Card className="max-w-md w-full p-8 text-center">
-          <div className="w-16 h-16 bg-[var(--color-primary-container)] rounded-2xl flex items-center justify-center mx-auto mb-6">
-            <Icon name="sensors" size={32} className="text-[var(--color-primary)]" />
-          </div>
-          <h1 className="text-2xl font-semibold text-[var(--color-on-surface)] mb-2">CrisisMesh AI</h1>
-          <p className="text-sm text-[var(--color-on-surface-variant)] mb-8">
-            Secure disaster response management. Please sign in to access the local mesh network.
-          </p>
-          
-          {authError && (
-            <div className="mb-6 p-4 bg-[var(--color-error-container)] rounded-xl text-left">
-              <div className="flex items-start gap-3">
-                <Icon name="error" size={20} className="text-[var(--color-error)] flex-shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-sm font-medium text-[var(--color-on-error-container)] mb-1">Authentication Error</p>
-                  <p className="text-xs text-[var(--color-on-error-container)] opacity-80">{authError}</p>
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[var(--color-background)] via-[var(--color-surface-dim)] to-[var(--color-background)] p-4 relative overflow-hidden">
+        {/* Background decorative elements */}
+        <div className="absolute inset-0 overflow-hidden">
+          <div className="absolute -top-40 -right-40 w-80 h-80 bg-[var(--color-primary)]/10 rounded-full blur-3xl"></div>
+          <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-[var(--color-primary)]/5 rounded-full blur-3xl"></div>
+        </div>
+
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5 }}
+          className="relative z-10 w-full max-w-md"
+        >
+          <Card className="p-8 text-center">
+            {/* Logo */}
+            <motion.div 
+              whileHover={{ rotate: 5, scale: 1.05 }}
+              className="w-16 h-16 bg-gradient-to-br from-[var(--color-primary)] to-[var(--color-primary-container)] rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg"
+            >
+              <Icon name="sensors" size={32} className="text-white" />
+            </motion.div>
+
+            <motion.h1 
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+              className="text-3xl font-bold bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-primary-container)] bg-clip-text text-transparent mb-2"
+            >
+              CrisisMesh AI
+            </motion.h1>
+
+            <motion.p 
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="text-sm text-[var(--color-on-surface-variant)] mb-8"
+            >
+              Secure disaster response management. Please sign in to access the local mesh network.
+            </motion.p>
+            
+            {/* Error Message */}
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: authError ? 1 : 0, height: authError ? 'auto' : 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              {authError && (
+                <div className="mb-6 p-4 bg-[var(--color-error-container)] rounded-xl text-left border border-[var(--color-error)]/20">
+                  <div className="flex items-start gap-3">
+                    <Icon name="error" size={20} className="text-[var(--color-error)] flex-shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-sm font-medium text-[var(--color-on-error-container)] mb-1">Authentication Error</p>
+                      <p className="text-xs text-[var(--color-on-error-container)] opacity-80">{authError}</p>
+                    </div>
+                  </div>
                 </div>
+              )}
+            </motion.div>
+            
+            {/* Sign In Button */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="space-y-3"
+            >
+              <Button
+                variant="filled"
+                icon="login"
+                onClick={handleLogin}
+                loading={isLoggingIn}
+                className="w-full text-base font-semibold"
+                disabled={isLoggingIn}
+              >
+                {isLoggingIn ? 'Signing in...' : 'Sign in with Google'}
+              </Button>
+
+              {/* Terms Text */}
+              <p className="text-xs text-[var(--color-outline)]">
+                By signing in, you agree to the local protocol terms of service.
+              </p>
+            </motion.div>
+
+            {/* Status Indicator */}
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.4 }}
+              className="mt-8 pt-6 border-t border-[var(--color-outline-variant)]"
+            >
+              <div className="flex items-center justify-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-[var(--color-success)] animate-pulse"></span>
+                <span className="text-xs text-[var(--color-on-surface-variant)]">Network Status: Connected</span>
               </div>
-            </div>
-          )}
-          
-          <Button
-            variant="filled"
-            icon="login"
-            onClick={handleLogin}
-            loading={isLoggingIn}
-            className="w-full"
-          >
-            Sign in with Google
-          </Button>
-          <p className="mt-6 text-xs text-[var(--color-outline)]">
-            By signing in, you agree to the local protocol terms of service.
-          </p>
-        </Card>
+            </motion.div>
+          </Card>
+        </motion.div>
       </div>
     );
   }
@@ -621,6 +686,7 @@ export default function App() {
           onMarkAsRead={handleMarkAsRead}
           onMarkAllAsRead={handleMarkAllAsRead}
           onShowFeedback={() => setShowFeedbackDialog(true)}
+          onShowNotifications={() => setShowNotificationPage(true)}
         />
 
         {showOnboarding && <Onboarding onComplete={handleOnboardingComplete} />}
@@ -638,8 +704,22 @@ export default function App() {
           userProfile={userProfile}
         />
 
+        {/* Notification Page Modal */}
+        {showNotificationPage && (
+          <div className="fixed inset-0 z-50 bg-[var(--color-background)]">
+            <NotificationPage 
+              notifications={notifications}
+              onMarkAsRead={handleMarkAsRead}
+              onMarkAllAsRead={handleMarkAllAsRead}
+              onDelete={handleDeleteNotification}
+              onClearAll={handleClearAllNotifications}
+              onBack={() => setShowNotificationPage(false)}
+            />
+          </div>
+        )}
+
         {/* Persistent Map - Between Header and Navigation */}
-        {activeTab !== 'profile' && activeTab !== 'request' && (
+        {!showNotificationPage && activeTab !== 'profile' && activeTab !== 'request' && (
           <div className="h-48 md:h-64 px-4 sm:px-6 py-4 bg-[var(--color-background)]">
             <MapView 
               requests={requests} 
@@ -651,7 +731,8 @@ export default function App() {
         )}
 
         {/* Main Content */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+        {!showNotificationPage && (
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
           {activeTab === 'dashboard' && (
             <Dashboard 
               requests={requests} 
@@ -683,15 +764,18 @@ export default function App() {
             />
           )}
         </main>
+        )}
 
         {/* Mobile Navigation */}
-        <div className="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--color-surface)] border-t border-[var(--color-outline-variant)]">
-          <NavigationBar
-            items={navItems}
-            activeId={activeTab}
-            onChange={setActiveTab}
-          />
-        </div>
+        {!showNotificationPage && (
+          <div className="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--color-surface)] border-t border-[var(--color-outline-variant)]">
+            <NavigationBar
+              items={navItems}
+              activeId={activeTab}
+              onChange={setActiveTab}
+            />
+          </div>
+        )}
       </div>
     </ErrorBoundary>
   );
