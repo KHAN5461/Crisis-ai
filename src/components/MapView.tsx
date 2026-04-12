@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { IncidentRequest } from '../types';
@@ -19,9 +19,10 @@ interface MapViewProps {
   requests: IncidentRequest[];
   onComplete: (id: string) => Promise<void>;
   onOpenSOSForm: () => void;
+  onSelectIncident?: (incident: IncidentRequest) => void;
 }
 
-export const MapView: React.FC<MapViewProps> = ({ requests, onComplete, onOpenSOSForm }) => {
+export const MapView: React.FC<MapViewProps> = ({ requests, onComplete, onOpenSOSForm, onSelectIncident }) => {
   const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
   const [mapCenter, setMapCenter] = useState<[number, number]>([34.0522, -118.2437]);
   const [zoom, setZoom] = useState(12);
@@ -85,7 +86,7 @@ export const MapView: React.FC<MapViewProps> = ({ requests, onComplete, onOpenSO
     <motion.div 
       initial={{ opacity: 0, scale: 0.98 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="w-full h-[calc(100vh-120px)] rounded-2xl overflow-hidden border border-[var(--color-outline-variant)] shadow-lg relative bg-[var(--color-surface)]"
+      className="w-full h-full rounded-2xl overflow-hidden border border-[var(--color-outline-variant)] shadow-lg relative bg-[var(--color-surface)]"
     >
       <MapContainer 
         center={mapCenter} 
@@ -115,39 +116,14 @@ export const MapView: React.FC<MapViewProps> = ({ requests, onComplete, onOpenSO
               key={req.id} 
               position={[req.lat, req.lng]}
               icon={getMarkerIcon(req.priority)}
-            >
-              <Popup className="m3-popup">
-                <div className="p-4 min-w-[240px] bg-[var(--color-surface-container)]">
-                  <div className="flex justify-between items-start mb-3">
-                    <Chip label={req.priority} color={getPriorityColor(req.priority)} />
-                    <span className="text-xs font-mono text-[var(--color-outline)]">#{req.id.slice(0, 6)}</span>
-                  </div>
-                  
-                  <h3 className="font-semibold text-[var(--color-on-surface)] mb-2">{req.type}</h3>
-                  <p className="text-xs text-[var(--color-on-surface-variant)] mb-4 line-clamp-2">{req.description}</p>
-                  
-                  <div className="space-y-2 mb-4">
-                    <div className="flex items-center gap-2 text-xs text-[var(--color-on-surface-variant)]">
-                      <Icon name="location_on" size={14} />
-                      {req.location}
-                    </div>
-                    <div className="flex items-center gap-2 text-xs text-[var(--color-on-surface-variant)]">
-                      <Icon name="person" size={14} />
-                      {req.name}
-                    </div>
-                  </div>
-
-                  <Button 
-                    variant="filled"
-                    icon="check_circle"
-                    onClick={() => onComplete(req.id)}
-                    className="w-full text-xs"
-                  >
-                    Resolve Mission
-                  </Button>
-                </div>
-              </Popup>
-            </Marker>
+              eventHandlers={{
+                click: () => {
+                  if (onSelectIncident) {
+                    onSelectIncident(req);
+                  }
+                }
+              }}
+            />
           )
         ))}
       </MapContainer>

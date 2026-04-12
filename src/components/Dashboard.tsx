@@ -16,6 +16,7 @@ interface DashboardProps {
     activeResponders: number;
     pendingRequests: number;
   };
+  onSelectIncident?: (incident: IncidentRequest) => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({ 
@@ -24,7 +25,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onComplete, 
   onUpdateIncident,
   userProfile,
-  stats 
+  stats,
+  onSelectIncident
 }) => {
   const [statusFilter, setStatusFilter] = useState<'All' | 'Pending' | 'Assigned' | 'Completed'>('All');
   const [searchQuery, setSearchQuery] = useState('');

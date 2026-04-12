@@ -13,10 +13,12 @@ interface HeaderProps {
   notifications: Notification[];
   onMarkAsRead: (id: string) => Promise<void>;
   onMarkAllAsRead: () => Promise<void>;
+  onShowFeedback?: () => void;
 }
 
 // Menu items per role
 const COMMON_MENU_ITEMS = [
+  { id: 'feedback', icon: 'feedback',    label: 'Send Feedback' },
   { id: 'help',    icon: 'help',          label: 'Help Center' },
   { id: 'contact', icon: 'contact_support', label: 'Contact Us' },
   { id: 'faq',     icon: 'quiz',          label: 'FAQ' },
@@ -35,6 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
   notifications,
   onMarkAsRead,
   onMarkAllAsRead,
+  onShowFeedback,
 }) => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -101,9 +104,10 @@ export const Header: React.FC<HeaderProps> = ({
 
   const handleDrawerNav = (id: string) => {
     setDrawerOpen(false);
-    // Navigate to existing tab if it matches, otherwise just close
     if (id === 'users') {
       setActiveTab('users');
+    } else if (id === 'feedback' && onShowFeedback) {
+      onShowFeedback();
     }
     // help / contact / faq are informational — could be extended to real pages
   };

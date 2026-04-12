@@ -26,9 +26,12 @@ import { Onboarding } from './components/Onboarding';
 import { UserManagement } from './components/UserManagement';
 import { Profile } from './components/Profile';
 import { MapView } from './components/MapView';
-import { FeedbackWidget } from './components/FeedbackWidget';
 import { SOSDialog } from './components/SOSDialog';
 import { Notifications } from './components/Notifications';
+import { TeamManagement } from './components/TeamManagement';
+import { SOSFloatingButton } from './components/SOSFloatingButton';
+import { IncidentDetail } from './components/IncidentDetail';
+import { FeedbackDialog } from './components/FeedbackDialog';
 import { Icon, NavigationBar, Button, Card } from './components/ui/M3Components';
 
 // --- HELPER FUNCTIONS ---
@@ -62,6 +65,8 @@ export default function App() {
   const [volunteers, setVolunteers] = useState<Volunteer[]>([]);
   const [allUsers, setAllUsers] = useState<UserProfile[]>([]);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [selectedIncident, setSelectedIncident] = useState<IncidentRequest | null>(null);
+  const [showFeedbackDialog, setShowFeedbackDialog] = useState(false);
 
   // Handle redirect result on page load (for redirect-based sign-in)
   useEffect(() => {
@@ -595,18 +600,17 @@ export default function App() {
   }
 
   const navItems = [
-    { id: 'dashboard', icon: 'space_dashboard', label: 'Home' },
+    { id: 'dashboard', icon: 'dashboard', label: 'Dashboard' },
     { id: 'map', icon: 'map', label: 'Map' },
     { id: 'request', icon: 'report', label: 'Report' },
-    { id: 'notifications', icon: 'notifications', label: 'Alerts' },
-    { id: 'volunteers', icon: 'engineering', label: 'Team' },
+    { id: 'team', icon: 'group', label: 'Team' },
     { id: 'profile', icon: 'account_circle', label: 'Profile' },
   ];
 
   return (
     <ErrorBoundary>
       <Toaster position="top-right" />
-      <div className="min-h-screen bg-[var(--color-background)] text-[var(--color-on-background)] font-sans pb-24 md:pb-0">
+      <div className="min-h-screen bg-[var(--color-background)] text-[var(--color-on-background)] font-sans pb-24 md:pb-0 flex flex-col">
         <Header 
           activeTab={activeTab} 
           setActiveTab={setActiveTab} 
@@ -616,10 +620,17 @@ export default function App() {
           notifications={notifications}
           onMarkAsRead={handleMarkAsRead}
           onMarkAllAsRead={handleMarkAllAsRead}
+          onShowFeedback={() => setShowFeedbackDialog(true)}
         />
 
         {showOnboarding && <Onboarding onComplete={handleOnboardingComplete} />}
-        <FeedbackWidget />
+        <SOSFloatingButton onClick={() => setShowSOSDialog(true)} />
+        <FeedbackDialog open={showFeedbackDialog} onClose={() => setShowFeedbackDialog(false)} />
+        <IncidentDetail 
+          incident={selectedIncident}
+          onClose={() => setSelectedIncident(null)}
+          onResolve={handleCompleteRequest}
+        />
         <SOSDialog 
           open={showSOSDialog}
           onClose={() => setShowSOSDialog(false)}
@@ -627,25 +638,20 @@ export default function App() {
           userProfile={userProfile}
         />
 
-        {/* Mobile Navigation */}
-        <div className="md:hidden">
-          <NavigationBar
-            items={navItems}
-            activeId={activeTab}
-            onChange={setActiveTab}
-          />
-        </div>
-
-        {/* Main Content */}
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-          {activeTab === 'map' && (
+        {/* Persistent Map - Between Header and Navigation */}
+        {activeTab !== 'profile' && activeTab !== 'request' && (
+          <div className="h-48 md:h-64 px-4 sm:px-6 py-4 bg-[var(--color-background)]">
             <MapView 
               requests={requests} 
               onComplete={handleCompleteRequest}
               onOpenSOSForm={() => setShowSOSDialog(true)}
+              onSelectIncident={setSelectedIncident}
             />
-          )}
-          {activeTab === 'request' && <IncidentForm onSubmit={handleIncidentSubmit} userProfile={userProfile} />}
+          </div>
+        )}
+
+        {/* Main Content */}
+        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
           {activeTab === 'dashboard' && (
             <Dashboard 
               requests={requests} 
@@ -654,23 +660,17 @@ export default function App() {
               onUpdateIncident={handleUpdateIncident}
               userProfile={userProfile} 
               stats={adminStats}
+              onSelectIncident={setSelectedIncident}
             />
           )}
-          {activeTab === 'volunteers' && (
-            <ResponderPanel 
-              volunteers={volunteers} 
-              requests={requests}
-              onToggleAvailability={handleToggleAvailability} 
-              onUpdateStatus={handleUpdateVolunteerStatus}
-            />
-          )}
-          {activeTab === 'notifications' && (
-            <Notifications
-              notifications={notifications}
-              onMarkAsRead={handleMarkAsRead}
-              onDelete={handleDeleteNotification}
-              onMarkAllAsRead={handleMarkAllAsRead}
-              onClearAll={handleClearAllNotifications}
+          {activeTab === 'request' && <IncidentForm onSubmit={handleIncidentSubmit} userProfile={userProfile} />}
+          {activeTab === 'team' && (
+            <TeamManagement 
+              volunteers={volunteers}
+              onSendMessage={(memberId, memberName) => {
+                // TODO: Implement messaging functionality
+                console.log(`Messaging ${memberName}`);
+              }}
             />
           )}
           {activeTab === 'profile' && userProfile && <Profile user={userProfile} onLogout={handleLogout} />}
@@ -683,6 +683,15 @@ export default function App() {
             />
           )}
         </main>
+
+        {/* Mobile Navigation */}
+        <div className="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--color-surface)] border-t border-[var(--color-outline-variant)]">
+          <NavigationBar
+            items={navItems}
+            activeId={activeTab}
+            onChange={setActiveTab}
+          />
+        </div>
       </div>
     </ErrorBoundary>
   );
