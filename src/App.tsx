@@ -27,6 +27,8 @@ import { Onboarding } from './components/Onboarding';
 import { UserManagement } from './components/UserManagement';
 import { Profile } from './components/Profile';
 import { MapView } from './components/MapView';
+import { MapSection } from './components/MapSection';
+import { MessagingPage } from './components/MessagingPage';
 import { SOSDialog } from './components/SOSDialog';
 import { Notifications } from './components/Notifications';
 import { NotificationPage } from './components/NotificationPage';
@@ -70,6 +72,8 @@ export default function App() {
   const [selectedIncident, setSelectedIncident] = useState<IncidentRequest | null>(null);
   const [showFeedbackDialog, setShowFeedbackDialog] = useState(false);
   const [showNotificationPage, setShowNotificationPage] = useState(false);
+  const [showMessagingPage, setShowMessagingPage] = useState(false);
+  const [messagingRecipient, setMessagingRecipient] = useState<{ id: string; name: string } | null>(null);
 
   // Handle redirect result on page load (for redirect-based sign-in)
   useEffect(() => {
@@ -667,6 +671,7 @@ export default function App() {
   const navItems = [
     { id: 'dashboard', icon: 'dashboard', label: 'Dashboard' },
     { id: 'map', icon: 'map', label: 'Map' },
+    { id: 'messages', icon: 'chat', label: 'Messages' },
     { id: 'request', icon: 'report', label: 'Report' },
     { id: 'team', icon: 'group', label: 'Team' },
     { id: 'profile', icon: 'account_circle', label: 'Profile' },
@@ -718,10 +723,26 @@ export default function App() {
           </div>
         )}
 
-        {/* Persistent Map - Between Header and Navigation */}
-        {!showNotificationPage && activeTab !== 'profile' && activeTab !== 'request' && (
-          <div className="h-48 md:h-64 px-4 sm:px-6 py-4 bg-[var(--color-background)]">
-            <MapView 
+        {/* Messaging Page - Full Screen */}
+        {showMessagingPage && (
+          <div className="flex-1 overflow-hidden">
+            <MessagingPage
+              currentUser={userProfile}
+              teamMembers={volunteers}
+              onBack={() => {
+                setShowMessagingPage(false);
+                setMessagingRecipient(null);
+              }}
+              initialRecipientId={messagingRecipient?.id}
+              initialRecipientName={messagingRecipient?.name}
+            />
+          </div>
+        )}
+
+        {/* Map Section - Full Screen when active */}
+        {!showNotificationPage && !showMessagingPage && activeTab === 'map' && (
+          <div className="flex-1 overflow-hidden">
+            <MapSection 
               requests={requests} 
               onComplete={handleCompleteRequest}
               onOpenSOSForm={() => setShowSOSDialog(true)}
@@ -731,8 +752,8 @@ export default function App() {
         )}
 
         {/* Main Content */}
-        {!showNotificationPage && (
-          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+        {!showNotificationPage && !showMessagingPage && activeTab !== 'map' && (
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 overflow-y-auto">
           {activeTab === 'dashboard' && (
             <Dashboard 
               requests={requests} 
@@ -744,13 +765,22 @@ export default function App() {
               onSelectIncident={setSelectedIncident}
             />
           )}
+          {activeTab === 'messages' && (
+            <div className="h-full -mx-4 sm:-mx-6 -my-6">
+              <MessagingPage
+                currentUser={userProfile}
+                teamMembers={volunteers}
+                onBack={() => setActiveTab('dashboard')}
+              />
+            </div>
+          )}
           {activeTab === 'request' && <IncidentForm onSubmit={handleIncidentSubmit} userProfile={userProfile} />}
           {activeTab === 'team' && (
             <TeamManagement 
               volunteers={volunteers}
               onSendMessage={(memberId, memberName) => {
-                // TODO: Implement messaging functionality
-                console.log(`Messaging ${memberName}`);
+                setMessagingRecipient({ id: memberId, name: memberName });
+                setShowMessagingPage(true);
               }}
             />
           )}
@@ -767,12 +797,16 @@ export default function App() {
         )}
 
         {/* Mobile Navigation */}
-        {!showNotificationPage && (
-          <div className="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--color-surface)] border-t border-[var(--color-outline-variant)]">
+        {!showNotificationPage && !showMessagingPage && (
+          <div className="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--color-surface)] border-t border-[var(--color-outline-variant)] z-50">
             <NavigationBar
               items={navItems}
               activeId={activeTab}
-              onChange={setActiveTab}
+              onChange={(tabId) => {
+                setActiveTab(tabId);
+                // Reset messaging recipient when changing tabs
+                setMessagingRecipient(null);
+              }}
             />
           </div>
         )}
