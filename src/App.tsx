@@ -33,7 +33,7 @@ import { SOSDialog } from './components/SOSDialog';
 import { Notifications } from './components/Notifications';
 import { NotificationPage } from './components/NotificationPage';
 import { TeamManagement } from './components/TeamManagement';
-import { SOSFloatingButton } from './components/SOSFloatingButton';
+import { DynamicFAB } from './components/DynamicFAB';
 import { IncidentDetail } from './components/IncidentDetail';
 import { FeedbackDialog } from './components/FeedbackDialog';
 import { Icon, NavigationBar, Button, Card } from './components/ui/M3Components';
@@ -74,6 +74,7 @@ export default function App() {
   const [showNotificationPage, setShowNotificationPage] = useState(false);
   const [showMessagingPage, setShowMessagingPage] = useState(false);
   const [messagingRecipient, setMessagingRecipient] = useState<{ id: string; name: string } | null>(null);
+  const [mapSeverityFilter, setMapSeverityFilter] = useState<'all' | 'critical' | 'warning' | 'normal'>('all');
 
   // Handle redirect result on page load (for redirect-based sign-in)
   useEffect(() => {
@@ -695,7 +696,41 @@ export default function App() {
         />
 
         {showOnboarding && <Onboarding onComplete={handleOnboardingComplete} />}
-        <SOSFloatingButton onClick={() => setShowSOSDialog(true)} />
+        
+        {/* Dynamic FAB - Context-aware floating action button */}
+        <DynamicFAB
+          screenContext={
+            activeTab === 'dashboard' ? 'home' :
+            activeTab === 'map' ? 'map' :
+            activeTab === 'messages' ? 'messages' :
+            activeTab === 'team' ? 'team' :
+            activeTab === 'profile' ? 'profile' :
+            selectedIncident ? 'incident' : 'default'
+          }
+          userRole={isAdmin ? 'admin' : isResponder ? 'responder' : 'user'}
+          onSOSClick={() => setShowSOSDialog(true)}
+          onAIAssistClick={() => {
+            // TODO: Implement AI Assist feature
+            console.log('AI Assist clicked');
+          }}
+          onNewIncidentClick={() => setActiveTab('request')}
+          onSeverityFilterChange={setMapSeverityFilter}
+          currentSeverityFilter={mapSeverityFilter}
+          onAssignClick={() => {
+            // Open incident assignment UI
+            if (selectedIncident) {
+              console.log('Assign incident:', selectedIncident.id);
+            }
+          }}
+          onResolveClick={() => {
+            if (selectedIncident) {
+              handleCompleteRequest(selectedIncident.id);
+              setSelectedIncident(null);
+            }
+          }}
+          disabled={showNotificationPage || showMessagingPage}
+        />
+        
         <FeedbackDialog open={showFeedbackDialog} onClose={() => setShowFeedbackDialog(false)} />
         <IncidentDetail 
           incident={selectedIncident}
@@ -747,6 +782,7 @@ export default function App() {
               onComplete={handleCompleteRequest}
               onOpenSOSForm={() => setShowSOSDialog(true)}
               onSelectIncident={setSelectedIncident}
+              severityFilter={mapSeverityFilter}
             />
           </div>
         )}

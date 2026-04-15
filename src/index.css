@@ -305,6 +305,64 @@ body {
   animation: pulse 2s ease-in-out infinite;
 }
 
+/* Severity-based marker animations */
+.marker-critical {
+  animation: pulse-critical 1s ease-in-out infinite;
+}
+
+.marker-warning {
+  animation: pulse-warning 1.5s ease-in-out infinite;
+}
+
+.marker-resolved {
+  animation: none;
+}
+
+@keyframes pulse-critical {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.7);
+  }
+  50% {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 10px rgba(255, 59, 48, 0);
+  }
+}
+
+@keyframes pulse-warning {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.5);
+  }
+  50% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 8px rgba(255, 193, 7, 0);
+  }
+}
+
+/* FAB transition classes */
+.fab-enter {
+  transform: scale(0);
+  opacity: 0;
+}
+
+.fab-enter-active {
+  transform: scale(1);
+  opacity: 1;
+  transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+}
+
+.fab-exit {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.fab-exit-active {
+  transform: scale(0);
+  opacity: 0;
+  transition: transform 0.2s ease-in, opacity 0.2s ease-in;
+}
+
 /* Hide default leaflet attribution on mobile */
 @media (max-width: 640px) {
   .leaflet-control-attribution {

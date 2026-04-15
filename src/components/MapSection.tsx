@@ -38,13 +38,15 @@ interface MapSectionProps {
   onComplete: (id: string) => Promise<void>;
   onOpenSOSForm: () => void;
   onSelectIncident?: (incident: IncidentRequest) => void;
+  severityFilter?: 'all' | 'critical' | 'warning' | 'normal';
 }
 
 export const MapSection: React.FC<MapSectionProps> = ({ 
   requests, 
   onComplete, 
   onOpenSOSForm, 
-  onSelectIncident 
+  onSelectIncident,
+  severityFilter = 'all'
 }) => {
   const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
   const [mapCenter, setMapCenter] = useState<[number, number]>([20.5937, 78.9629]);
@@ -57,9 +59,21 @@ export const MapSection: React.FC<MapSectionProps> = ({
   const [selectedMarker, setSelectedMarker] = useState<IncidentRequest | null>(null);
   const [isLocating, setIsLocating] = useState(false);
 
+  // Apply severity filter from FAB
+  const severityFilteredRequests = useMemo(() => {
+    if (severityFilter === 'all') return requests;
+    if (severityFilter === 'critical') return requests.filter(r => r.priority === 'HIGH' && r.status !== 'Completed');
+    if (severityFilter === 'warning') return requests.filter(r => r.priority === 'MEDIUM' && r.status !== 'Completed');
+    if (severityFilter === 'normal') return requests.filter(r => r.status === 'Completed');
+    return requests;
+  }, [requests, severityFilter]);
+
   const activeRequests = useMemo(() => 
-    requests.filter(r => r.status !== 'Completed' && priorityFilter.includes(r.priority)),
-    [requests, priorityFilter]
+    severityFilteredRequests.filter(r => 
+      (severityFilter === 'normal' || r.status !== 'Completed') && 
+      priorityFilter.includes(r.priority)
+    ),
+    [severityFilteredRequests, priorityFilter, severityFilter]
   );
 
   const filteredRequests = useMemo(() => {
