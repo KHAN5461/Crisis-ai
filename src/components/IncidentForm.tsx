@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { UserProfile } from '../types';
+import { reverseGeocode } from '../lib/geocoding';
 import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { Icon, Card, Button, TextField, Select, Dialog } from './ui/M3Components';
@@ -80,16 +81,6 @@ export const IncidentForm: React.FC<IncidentFormProps> = ({ onSubmit, userProfil
       setFormData(prev => ({ ...prev, name: userProfile.displayName || '' }));
     }
   }, [userProfile]);
-
-  const reverseGeocode = async (lat: number, lon: number) => {
-    try {
-      const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`);
-      const data = await response.json();
-      return data.display_name || `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
-    } catch (error) {
-      return `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
-    }
-  };
 
   const handleGetCurrentLocation = async () => {
     if (!navigator.geolocation) {
