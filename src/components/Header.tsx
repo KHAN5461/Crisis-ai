@@ -164,7 +164,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="flex items-center gap-2">
 
             {/* Search */}
-            <button className="hidden sm:flex w-10 h-10 items-center justify-center rounded-full text-[var(--color-on-surface-variant)] hover:bg-[var(--color-surface-variant)] transition-colors">
+            <button aria-label="Search" className="hidden sm:flex w-10 h-10 items-center justify-center rounded-full text-[var(--color-on-surface-variant)] hover:bg-[var(--color-surface-variant)] transition-colors">
               <Icon name="search" size={22} />
             </button>
 
