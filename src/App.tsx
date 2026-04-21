@@ -121,7 +121,7 @@ export default function App() {
             const profile: UserProfile = {
               uid: currentUser.uid,
               email: currentUser.email,
-              roles: currentUser.email === 'khanhassan5451@gmail.com' ? ['admin', 'user'] : ['user'],
+              roles: ['user'],
               lat: null,
               lng: null
             };
@@ -202,7 +202,7 @@ export default function App() {
     }
   };
 
-  const isAdmin = userProfile?.roles?.includes('admin') || user?.email === 'khanhassan5451@gmail.com';
+  const isAdmin = userProfile?.roles?.includes('admin');
   const isResponder = userProfile?.roles?.includes('responder');
 
   const adminStats = {

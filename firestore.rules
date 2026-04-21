@@ -54,10 +54,9 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isAuthenticated() && (
-        ('email' in request.auth.token && request.auth.token.email == "khanhassan5451@gmail.com" && request.auth.token.email_verified == true) ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 'admin' in getUserData().roles)
-      );
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        'admin' in getUserData().roles;
     }
 
     function isResponder() {
