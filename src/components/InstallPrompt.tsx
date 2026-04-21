@@ -5,16 +5,21 @@
 import React, { useState, useEffect } from 'react';
 import { Icon, Button } from './ui/M3Components';
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): void;
+  userChoice: Promise<{ outcome: string }>;
+}
+
 interface InstallPromptProps {
   onDismiss?: () => void;
 }
 
 export const InstallPrompt: React.FC<InstallPromptProps> = ({ onDismiss }) => {
   const [show, setShow] = useState(false);
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
-    const handleBeforeInstallPrompt = (e: Event) => {
+    const handleBeforeInstallPrompt = (e: BeforeInstallPromptEvent) => {
       e.preventDefault();
       setDeferredPrompt(e);
       setShow(true);
